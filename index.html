@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>FX Journal — Offline Forex Trading Journal</title>
-  <meta name="description" content="Free offline-first mobile Forex Trading Journal with analytics, equity curve, JSON backup & restore, and free Google Sheets cloud sync.">
+  <meta name="description" content="Free offline-first mobile Forex Trading Journal with deposits/withdrawals, multi-image, voice & video notes, custom categories, full theme customization, and Google Sheets/Drive auto-sync.">
   <meta name="theme-color" content="#0b1117" id="themeColorMeta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,6 +14,10 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <!-- Custom Wallpaper Background Layers -->
+  <div id="wallpaperLayer" class="wallpaper-layer" aria-hidden="true"></div>
+  <div id="wallpaperOverlay" class="wallpaper-overlay" aria-hidden="true"></div>
+
   <div class="app-shell">
     <!-- Top App Header -->
     <header class="app-header">
@@ -21,9 +25,9 @@
         <img src="./icons/icon-192.svg" alt="FX Journal logo" class="brand-logo" width="32" height="32">
         <div>
           <div class="brand-title" data-i18n="appName">FX Journal</div>
-          <div class="brand-status">
-            <span class="status-dot"></span>
-            <span data-i18n="offlineReady">অফলাইন রেডি</span>
+          <div id="syncStatusBadge" class="brand-status">
+            <span id="syncStatusDot" class="status-dot"></span>
+            <span id="syncStatusText" data-i18n="offlineReady">অফলাইন রেডি</span>
           </div>
         </div>
       </div>
@@ -60,11 +64,26 @@
         </div>
 
         <div class="hero-card">
-          <div class="hero-label" data-i18n="netPnl">মোট লাভ / ক্ষতি</div>
+          <div class="hero-label" data-i18n="netPnl">মোট লাভ / ক্ষতি (ট্রেড)</div>
           <div id="statNetPnl" class="hero-value tabular">$0.00</div>
           <div class="hero-meta">
             <span data-i18n="balance">বর্তমান ব্যালেন্স</span>
             <strong id="statBalance" class="tabular">$1,000.00</strong>
+          </div>
+          <!-- Separate Deposit & Withdrawal totals -->
+          <div class="funds-row">
+            <button type="button" id="openWalletDepositBtn" class="fund-mini" style="cursor:pointer; text-align:left; font-family:inherit; color:inherit;">
+              <span class="fund-mini-label" data-i18n="totalDeposit">মোট ডিপোজিট</span>
+              <span id="statTotalDeposit" class="fund-mini-val tabular text-pos">$0.00</span>
+            </button>
+            <button type="button" id="openWalletWithdrawBtn" class="fund-mini" style="cursor:pointer; text-align:left; font-family:inherit; color:inherit;">
+              <span class="fund-mini-label" data-i18n="totalWithdrawal">মোট উইথড্র</span>
+              <span id="statTotalWithdrawal" class="fund-mini-val tabular text-neg">$0.00</span>
+            </button>
+          </div>
+          <div class="fund-mini-actions">
+            <button type="button" id="quickDepositBtn" class="btn btn-secondary btn-sm" data-i18n="addDeposit">+ ডিপোজিট</button>
+            <button type="button" id="quickWithdrawBtn" class="btn btn-danger btn-sm" data-i18n="addWithdrawal">- উইথড্র</button>
           </div>
         </div>
 
@@ -97,6 +116,9 @@
           <div class="split-legend" id="splitLegend"></div>
         </div>
 
+        <!-- User-Created Custom Sections on Overview -->
+        <div id="dashboardCustomSections"></div>
+
         <div class="section-head">
           <h2 class="section-title" data-i18n="recentTrades">সাম্প্রতিক ট্রেড</h2>
           <button class="link-btn" type="button" id="seeAllBtn" data-i18n="seeAll">সব দেখুন</button>
@@ -110,7 +132,7 @@
           <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
-          <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="পেয়ার, স্ট্র্যাটেজি বা নোট খুঁজুন...">
+          <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="পেয়ার, স্ট্র্যাটেজি, ট্যাগ বা নোট খুঁজুন...">
         </div>
 
         <div class="filter-row" id="resultFilters">
@@ -149,14 +171,20 @@
           <h3 class="section-title" style="margin-bottom:12px" data-i18n="byEmotion">ইমোশন অনুযায়ী</h3>
           <div id="analyticsEmotion" class="breakdown-list"></div>
         </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:12px" data-i18n="byTag">ক্যাটেগরি / ট্যাগ অনুযায়ী</h3>
+          <div id="analyticsTag" class="breakdown-list"></div>
+        </div>
       </section>
 
-      <!-- VIEW 4: BACKUP & SETTINGS -->
+      <!-- VIEW 4: BACKUP, CUSTOMIZE & SETTINGS -->
       <section id="view-settings" class="view" aria-label="Backup and Settings">
+        <!-- Auto Cloud Sync Hero -->
         <div class="hero-card">
-          <h2 class="section-title" data-i18n="backupHeroTitle">মোবাইল বদলালেও ডেটা নিরাপদ রাখুন</h2>
+          <h2 class="section-title" data-i18n="backupHeroTitle">Google Sheets ও Google Drive-এ অটো-ব্যাকআপ</h2>
           <p class="meta-line" data-i18n="backupHeroSub" style="line-height:1.5; margin-top:6px;">
-            আপনার সব ট্রেড অফলাইনে এই ফোনে সেভ আছে। ফ্রি Google Sheets সিঙ্ক অথবা JSON ব্যাকআপ চালু রাখলে মোবাইল হারালেও বা বদলালেও কোনো ডেটা ডিলিট হবে না।
+            একবার সেটআপ করে দিলে প্রতিটি ট্রেড, ডিপোজিট/উইথড্র, কাস্টম সেকশন, ছবি, ভয়েস ও ভিডিও অটোমেটিক ব্যাকআপ হতে থাকবে — মোবাইল বদলালেও কোনো ডেটা হারাবে না।
           </p>
           <div class="meta-line">
             <span data-i18n="lastBackup">সর্বশেষ ব্যাকআপ:</span>
@@ -168,8 +196,105 @@
           </div>
         </div>
 
+        <!-- Free Google Sheets + Google Drive Auto-Sync -->
         <div class="card">
-          <h3 class="section-title" style="margin-bottom:10px" data-i18n="backupTitle">ব্যাকআপ ও ক্লাউড সিঙ্ক</h3>
+          <h3 class="section-title" data-i18n="cloudSyncTitle">ফ্রি Google Sheets + Google Drive অটো-সিঙ্ক</h3>
+          <p class="meta-line" data-i18n="cloudSyncSub" style="line-height:1.45; margin-bottom:10px;">
+            অনলাইনে থাকলেই সব ডেটা অটো-সিঙ্ক হবে। অফলাইনে সেভ করলে ইন্টারনেট এলেই নিজে থেকে আপলোড হবে।
+          </p>
+          <div class="form-group">
+            <label for="syncUrlInput" data-i18n="appsScriptUrlLabel">Apps Script Web App URL</label>
+            <input type="url" id="syncUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoSyncCheckbox">
+            <span data-i18n="autoSyncLabel">সব কিছু অটো-সেভ ও অটো-সিঙ্ক চালু রাখো</span>
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" id="syncMediaCheckbox">
+            <span data-i18n="syncMediaLabel">ছবি, ভয়েস ও ভিডিও Google Drive-এ আপলোড করো</span>
+          </label>
+          <div class="gap-8">
+            <button id="saveSyncBtn" class="btn btn-primary btn-sm" type="button" data-i18n="saveSyncSettings">সিঙ্ক সেটিংস সেভ</button>
+            <button id="syncPushBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPush">এখনই সিঙ্ক করুন</button>
+            <button id="syncPullBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPull">ক্লাউড থেকে আনুন</button>
+          </div>
+
+          <details class="setup-details">
+            <summary data-i18n="howToSetup">৩ ধাপে ফ্রি Google Sheets + Drive সেটআপ গাইড</summary>
+            <ol class="setup-steps">
+              <li>একটি নতুন Google Sheet খুলুন (<strong>sheets.new</strong>) → <strong>Extensions → Apps Script</strong> ক্লিক করুন।</li>
+              <li>আগের কোড মুছে নিচের <strong>v2 স্ক্রিপ্টটি</strong> পেস্ট করে সেভ করুন। (এটি Google Sheets ও Google Drive উভয়েই ব্যাকআপ রাখবে!)</li>
+              <li><strong>Deploy → New deployment → Web app</strong> → <em>Who has access: Anyone</em> দিয়ে Deploy করুন এবং পাওয়া URL টি উপরে পেস্ট করুন।</li>
+            </ol>
+            <pre id="appsScriptPreview" class="code-preview"></pre>
+            <button id="copyScriptBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="copyScript">নতুন v2 স্ক্রিপ্ট কপি করুন</button>
+          </details>
+        </div>
+
+        <!-- Custom Sections Manager -->
+        <div class="card">
+          <div class="section-head">
+            <h3 class="section-title" data-i18n="customSectionsTitle">কাস্টম সেকশনসমূহ</h3>
+          </div>
+          <div class="inline-add" style="margin-bottom:10px; margin-top:0">
+            <input type="text" id="newSectionInput" class="form-control" data-i18n-placeholder="sectionPlaceholder" placeholder="সেকশনের নাম (যেমন: Daily Rules)">
+            <button type="button" id="addSectionBtn" class="btn btn-primary btn-sm" data-i18n="addSection">+ নতুন সেকশন</button>
+          </div>
+          <div id="customSectionsManager"></div>
+        </div>
+
+        <!-- Custom Categories Manager -->
+        <div class="card">
+          <h3 class="section-title" data-i18n="customCatTitle">কাস্টম ক্যাটেগরি ও লিস্ট ম্যানেজ</h3>
+          <p class="meta-line" data-i18n="customCatSub">আপনার পছন্দের পেয়ার, সেশন, স্ট্র্যাটেজি, ইমোশন বা ট্যাগ যোগ/পরিবর্তন করুন।</p>
+          <div id="customCategoriesManager" class="mt-8"></div>
+        </div>
+
+        <!-- Full Background & Theme Customizer -->
+        <div class="card">
+          <h3 class="section-title" data-i18n="appearanceTitle">ব্যাকগ্রাউন্ড ও থিম কাস্টমাইজার</h3>
+          <p class="meta-line" data-i18n="appearanceSub">অ্যাপের ব্যাকগ্রাউন্ড কালার, কার্ড কালার, অ্যাক্সেন্ট, লেখা এবং নিজের ছবি (ওয়ালপেপার) পরিবর্তন করুন।</p>
+
+          <div class="form-label meta-line mt-8" data-i18n="presetsLabel">রেডি থিম প্রিসেট</div>
+          <div class="preset-row" id="themePresets">
+            <button type="button" class="preset-swatch" data-preset="slate"><i class="preset-dot" style="background:#0b1117"></i>Slate</button>
+            <button type="button" class="preset-swatch" data-preset="emerald"><i class="preset-dot" style="background:#061a14"></i>Emerald</button>
+            <button type="button" class="preset-swatch" data-preset="ocean"><i class="preset-dot" style="background:#071321"></i>Ocean</button>
+            <button type="button" class="preset-swatch" data-preset="obsidian"><i class="preset-dot" style="background:#000000"></i>OLED</button>
+            <button type="button" class="preset-swatch" data-preset="light"><i class="preset-dot" style="background:#f3f6fa"></i>Light</button>
+          </div>
+
+          <div class="color-grid">
+            <label class="color-field"><span data-i18n="bgColor">ব্যাকগ্রাউন্ড</span><input type="color" id="colorBgInput"></label>
+            <label class="color-field"><span data-i18n="surfaceColor">কার্ড কালার</span><input type="color" id="colorSurfaceInput"></label>
+            <label class="color-field"><span data-i18n="accentColor">অ্যাক্সেন্ট</span><input type="color" id="colorAccentInput"></label>
+            <label class="color-field"><span data-i18n="textColor">লেখার কালার</span><input type="color" id="colorTextInput"></label>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="wallpaperLabel">ব্যাকগ্রাউন্ড ছবি (ওয়ালপেপার)</label>
+            <div class="gap-8">
+              <button type="button" id="uploadWallpaperBtn" class="btn btn-secondary btn-sm" data-i18n="uploadWallpaper">ছবি সিলেক্ট করুন</button>
+              <button type="button" id="removeWallpaperBtn" class="btn btn-danger btn-sm hidden" data-i18n="removeWallpaper">ছবি সরান</button>
+            </div>
+            <input type="file" id="wallpaperInput" accept="image/*" class="hidden">
+          </div>
+
+          <div class="range-row">
+            <span data-i18n="overlayOpacity">ডিম / ডার্কনেস</span>
+            <input type="range" id="wallpaperOverlayRange" min="0" max="0.95" step="0.05" value="0.65">
+          </div>
+          <div class="range-row">
+            <span data-i18n="blurAmount">ব্লার (Blur)</span>
+            <input type="range" id="wallpaperBlurRange" min="0" max="16" step="1" value="0">
+          </div>
+          <button type="button" id="resetThemeBtn" class="btn btn-secondary btn-sm btn-block mt-8" data-i18n="resetTheme">ডিফল্ট থিমে ফিরুন</button>
+        </div>
+
+        <!-- Manual Backup Actions -->
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="backupTitle">ম্যানুয়াল ব্যাকআপ ও এক্সপোর্ট</h3>
           <div class="action-list">
             <button id="exportJsonBtn" class="action-tile" type="button">
               <div class="action-icon win">
@@ -177,7 +302,7 @@
               </div>
               <div>
                 <div class="action-title" data-i18n="exportJson">JSON ব্যাকআপ ডাউনলোড</div>
-                <div class="action-sub" data-i18n="exportJsonSub">সব ট্রেড, সেটিংস ও স্ক্রিনশট সহ পূর্ণ ব্যাকআপ</div>
+                <div class="action-sub" data-i18n="exportJsonSub">সব ট্রেড, ফান্ড, সেকশন ও সেটিংস সহ পূর্ণ ব্যাকআপ</div>
               </div>
             </button>
 
@@ -202,38 +327,6 @@
               </div>
             </button>
           </div>
-        </div>
-
-        <!-- Free Google Sheets Cloud Sync -->
-        <div class="card">
-          <h3 class="section-title" data-i18n="cloudSyncTitle">ফ্রি Google Sheets ক্লাউড সিঙ্ক</h3>
-          <p class="meta-line" data-i18n="cloudSyncSub" style="line-height:1.45; margin-bottom:10px;">
-            একবার সেটআপ করলে ইন্টারনেট থাকলেই সব ট্রেড আপনার নিজের Google Sheet-এ ফ্রি ব্যাকআপ হবে।
-          </p>
-          <div class="form-group">
-            <label for="syncUrlInput" data-i18n="appsScriptUrlLabel">Apps Script Web App URL</label>
-            <input type="url" id="syncUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
-          </div>
-          <label class="checkbox-row">
-            <input type="checkbox" id="autoSyncCheckbox">
-            <span data-i18n="autoSyncLabel">ট্রেড সেভ করলেই অটো-সিঙ্ক</span>
-          </label>
-          <div class="gap-8">
-            <button id="saveSyncBtn" class="btn btn-primary btn-sm" type="button" data-i18n="saveSyncSettings">সিঙ্ক সেটিংস সেভ</button>
-            <button id="syncPushBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPush">ক্লাউডে আপলোড</button>
-            <button id="syncPullBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPull">ক্লাউড থেকে আনুন</button>
-          </div>
-
-          <details class="setup-details">
-            <summary data-i18n="howToSetup">৩ ধাপে ফ্রি সেটআপ গাইড</summary>
-            <ol class="setup-steps">
-              <li>একটি নতুন Google Sheet খুলুন (<strong>sheets.new</strong>) → মেনু থেকে <strong>Extensions → Apps Script</strong> ক্লিক করুন।</li>
-              <li>আগের কোড মুছে নিচের স্ক্রিপ্টটি পেস্ট করে সেভ করুন।</li>
-              <li><strong>Deploy → New deployment → Web app</strong> নির্বাচন করে <em>Who has access: Anyone</em> দিয়ে Deploy করুন এবং পাওয়া URL টি উপরে পেস্ট করুন।</li>
-            </ol>
-            <pre id="appsScriptPreview" class="code-preview"></pre>
-            <button id="copyScriptBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="copyScript">স্ক্রিপ্ট কপি করুন</button>
-          </details>
         </div>
 
         <!-- Account Settings -->
@@ -309,16 +402,7 @@
         <div class="form-group">
           <label for="pairInput" data-i18n="pair">কারেন্সি পেয়ার</label>
           <input type="text" id="pairInput" class="form-control" placeholder="EURUSD" required style="text-transform:uppercase; font-weight:700">
-          <div class="pair-chips" id="pairChips">
-            <button type="button" class="pair-chip" data-pair="EURUSD">EURUSD</button>
-            <button type="button" class="pair-chip" data-pair="GBPUSD">GBPUSD</button>
-            <button type="button" class="pair-chip" data-pair="USDJPY">USDJPY</button>
-            <button type="button" class="pair-chip" data-pair="XAUUSD">XAUUSD</button>
-            <button type="button" class="pair-chip" data-pair="GBPJPY">GBPJPY</button>
-            <button type="button" class="pair-chip" data-pair="AUDUSD">AUDUSD</button>
-            <button type="button" class="pair-chip" data-pair="USDCAD">USDCAD</button>
-            <button type="button" class="pair-chip" data-pair="BTCUSD">BTCUSD</button>
-          </div>
+          <div class="pair-chips" id="pairChips"></div>
         </div>
 
         <div class="form-group">
@@ -388,38 +472,24 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="sessionSelect" data-i18n="session">সেশন</label>
-            <select id="sessionSelect" class="form-control">
-              <option value="London">London</option>
-              <option value="New York">New York</option>
-              <option value="Overlap">London/NY Overlap</option>
-              <option value="Asian">Asian</option>
-            </select>
+            <select id="sessionSelect" class="form-control"></select>
           </div>
           <div class="form-group">
             <label for="strategyInput" data-i18n="strategy">স্ট্র্যাটেজি / সেটআপ</label>
             <input type="text" id="strategyInput" class="form-control" list="strategyList" placeholder="Order Block">
-            <datalist id="strategyList">
-              <option value="Order Block"></option>
-              <option value="Breakout"></option>
-              <option value="Pullback"></option>
-              <option value="Liquidity Sweep"></option>
-              <option value="Support/Resistance"></option>
-              <option value="Trendline"></option>
-              <option value="News Trade"></option>
-            </datalist>
+            <datalist id="strategyList"></datalist>
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="emotionSelect" data-i18n="emotion">মনস্তত্ত্ব (Emotion)</label>
-          <select id="emotionSelect" class="form-control">
-            <option value="Disciplined">Disciplined</option>
-            <option value="Confident">Confident</option>
-            <option value="Hesitant">Hesitant</option>
-            <option value="FOMO">FOMO</option>
-            <option value="Revenge">Revenge</option>
-            <option value="Greedy">Greedy</option>
-          </select>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="emotionSelect" data-i18n="emotion">মনস্তত্ত্ব (Emotion)</label>
+            <select id="emotionSelect" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label for="tagSelect" data-i18n="tag">ক্যাটেগরি / ট্যাগ</label>
+            <select id="tagSelect" class="form-control"></select>
+          </div>
         </div>
 
         <div class="form-group">
@@ -427,16 +497,30 @@
           <textarea id="notesInput" class="form-control" data-i18n-placeholder="notesPlaceholder" placeholder="কেন এই ট্রেড নিলেন? কী ভালো বা ভুল হলো?"></textarea>
         </div>
 
+        <!-- Multi-Image, Voice Recording & Video Attachments -->
         <div class="form-group">
-          <label data-i18n="screenshot">চার্ট স্ক্রিনশট (ঐচ্ছিক)</label>
-          <div class="gap-8">
-            <button type="button" id="addScreenshotBtn" class="btn btn-secondary btn-sm" data-i18n="addPhoto">ছবি যোগ করুন</button>
-            <button type="button" id="removeScreenshotBtn" class="btn btn-danger btn-sm hidden" data-i18n="removePhoto">ছবি সরান</button>
+          <label data-i18n="mediaTitle">ছবি, ভয়েস ও ভিডিও</label>
+          <div class="media-toolbar">
+            <button type="button" id="addPhotosBtn" class="btn btn-secondary btn-sm" data-i18n="addPhotos">একাধিক ছবি যোগ</button>
+            <button type="button" id="recordVoiceBtn" class="btn btn-secondary btn-sm" data-i18n="recordVoice">ভয়েস রেকর্ড</button>
+            <button type="button" id="uploadAudioBtn" class="btn btn-secondary btn-sm" data-i18n="uploadAudio">অডিও ফাইল</button>
+            <button type="button" id="recordVideoBtn" class="btn btn-secondary btn-sm" data-i18n="recordVideo">ভিডিও রেকর্ড</button>
+            <button type="button" id="uploadVideoBtn" class="btn btn-secondary btn-sm" data-i18n="uploadVideo">ভিডিও গ্যালারি</button>
           </div>
-          <input type="file" id="screenshotInput" accept="image/*" class="hidden">
-          <div id="screenshotPreviewWrap" class="screenshot-preview hidden">
-            <img id="screenshotPreviewImg" alt="Trade chart screenshot preview">
+
+          <div id="voiceRecordBar" class="record-bar hidden">
+            <span><i class="rec-dot"></i><span data-i18n="recordingStatus">রেকর্ড হচ্ছে...</span> <span id="voiceTimer" class="tabular">00:00</span></span>
+            <button type="button" id="stopVoiceBtn" class="btn btn-danger btn-sm" data-i18n="stopVoice">রেকর্ড বন্ধ</button>
           </div>
+
+          <input type="file" id="photosInput" accept="image/*" multiple class="hidden">
+          <input type="file" id="audioFileInput" accept="audio/*" class="hidden">
+          <input type="file" id="videoCaptureInput" accept="video/*" capture="environment" class="hidden">
+          <input type="file" id="videoFileInput" accept="video/*" multiple class="hidden">
+
+          <div id="photosGrid" class="media-grid"></div>
+          <div id="audioList" class="media-list"></div>
+          <div id="videoList" class="media-list"></div>
         </div>
 
         <div class="sheet-actions">
@@ -445,6 +529,52 @@
         </div>
       </form>
     </div>
+  </dialog>
+
+  <!-- Wallet (Deposits & Withdrawals) Sheet Modal -->
+  <dialog id="walletDialog" class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" data-i18n="walletTitle">ডিপোজিট ও উইথড্র হিসাব</h2>
+      <button id="closeWalletDialogBtn" class="icon-btn" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <form id="fundForm">
+        <div class="form-group">
+          <div class="seg-group" id="fundTypeGroup">
+            <button type="button" class="seg-btn active-buy" data-val="deposit" data-i18n="deposit">ডিপোজিট</button>
+            <button type="button" class="seg-btn" data-val="withdrawal" data-i18n="withdrawal">উইথড্র</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="fundAmountInput" data-i18n="amount">টাকার পরিমাণ</label>
+            <input type="number" id="fundAmountInput" class="form-control tabular" step="any" min="0.01" required placeholder="100.00">
+          </div>
+          <div class="form-group">
+            <label for="fundDateInput" data-i18n="date">তারিখ ও সময়</label>
+            <input type="datetime-local" id="fundDateInput" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fundMethodInput" data-i18n="method">মাধ্যম (যেমন: Binance, Bank, Skrill)</label>
+          <input type="text" id="fundMethodInput" class="form-control" placeholder="Binance USDT">
+        </div>
+        <div class="form-group">
+          <label for="fundNoteInput" data-i18n="note">নোট (ঐচ্ছিক)</label>
+          <input type="text" id="fundNoteInput" class="form-control" placeholder="">
+        </div>
+        <button type="submit" class="btn btn-win btn-block" data-i18n="saveFund">সেভ করুন</button>
+      </form>
+
+      <div id="fundsHistoryList" class="media-list mt-12"></div>
+    </div>
+  </dialog>
+
+  <!-- Image Lightbox -->
+  <dialog id="lightboxDialog" class="lightbox">
+    <img id="lightboxImg" alt="Full size chart screenshot">
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
