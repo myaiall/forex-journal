@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FX Journal — Offline Forex Trading Journal</title>
+  <meta name="description" content="Free offline-first mobile Forex Trading Journal with analytics, equity curve, JSON backup & restore, and free Google Sheets cloud sync.">
+  <meta name="theme-color" content="#0b1117" id="themeColorMeta">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Header -->
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icons/icon-192.svg" alt="FX Journal logo" class="brand-logo" width="32" height="32">
+        <div>
+          <div class="brand-title" data-i18n="appName">FX Journal</div>
+          <div class="brand-status">
+            <span class="status-dot"></span>
+            <span data-i18n="offlineReady">অফলাইন রেডি</span>
+          </div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="langToggleBtn" class="chip-btn" type="button" aria-label="Toggle language">EN</button>
+        <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle theme">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- PWA Install Banner -->
+      <div id="installBanner" class="banner hidden">
+        <div>
+          <div class="banner-text"><strong data-i18n="installTitle">হোম স্ক্রিনে ইনস্টল করুন</strong></div>
+          <div class="banner-sub" data-i18n="installSub">অ্যাপের মতো অফলাইনে ব্যবহার করতে ইনস্টল করুন।</div>
+        </div>
+        <button id="installBtn" class="btn btn-primary btn-sm" type="button" data-i18n="installBtn">ইনস্টল</button>
+      </div>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view active" aria-label="Overview">
+        <div id="backupReminderBanner" class="banner warn hidden">
+          <div class="banner-text" data-i18n="backupReminder">আপনার ডেটা নিরাপদ রাখতে একটি ব্যাকআপ সেভ করে রাখুন।</div>
+          <button id="quickBackupBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="backupNow">ব্যাকআপ নিন</button>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-label" data-i18n="netPnl">মোট লাভ / ক্ষতি</div>
+          <div id="statNetPnl" class="hero-value tabular">$0.00</div>
+          <div class="hero-meta">
+            <span data-i18n="balance">বর্তমান ব্যালেন্স</span>
+            <strong id="statBalance" class="tabular">$1,000.00</strong>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="winRate">উইন রেট</div>
+            <div id="statWinRate" class="stat-val tabular">0%</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="profitFactor">প্রফিট ফ্যাক্টর</div>
+            <div id="statProfitFactor" class="stat-val tabular">0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="totalTrades">মোট ট্রেড</div>
+            <div id="statTotalTrades" class="stat-val tabular">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="avgRR">গড় R:R</div>
+            <div id="statAvgRR" class="stat-val tabular">0.00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title" data-i18n="equityCurve">ইকুইটি কার্ভ</h2>
+            <span id="statDrawdown" class="meta-line tabular" style="margin:0">DD: 0%</span>
+          </div>
+          <div id="equityChartWrap" class="chart-wrap"></div>
+          <div class="split-bar" id="splitBar"></div>
+          <div class="split-legend" id="splitLegend"></div>
+        </div>
+
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="recentTrades">সাম্প্রতিক ট্রেড</h2>
+          <button class="link-btn" type="button" id="seeAllBtn" data-i18n="seeAll">সব দেখুন</button>
+        </div>
+        <div id="recentTradesList" class="trade-list"></div>
+      </section>
+
+      <!-- VIEW 2: JOURNAL LOG -->
+      <section id="view-journal" class="view" aria-label="Trade Journal">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="searchInput" data-i18n-placeholder="searchPlaceholder" placeholder="পেয়ার, স্ট্র্যাটেজি বা নোট খুঁজুন...">
+        </div>
+
+        <div class="filter-row" id="resultFilters">
+          <button class="filter-pill active" data-filter="ALL" type="button" data-i18n="all">সব</button>
+          <button class="filter-pill" data-filter="WIN" type="button" data-i18n="wins">লাভ</button>
+          <button class="filter-pill" data-filter="LOSS" type="button" data-i18n="losses">ক্ষতি</button>
+          <button class="filter-pill" data-filter="BE" type="button" data-i18n="be">ব্রেকইভেন</button>
+          <button class="filter-pill" data-filter="OPEN" type="button" data-i18n="open">ওপেন</button>
+        </div>
+
+        <div id="journalTradesList" class="trade-list"></div>
+      </section>
+
+      <!-- VIEW 3: ANALYTICS -->
+      <section id="view-analytics" class="view" aria-label="Analytics">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="analyticsTitle">পারফরম্যান্স বিশ্লেষণ</h2>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:12px" data-i18n="byPair">পেয়ার অনুযায়ী</h3>
+          <div id="analyticsPair" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:12px" data-i18n="bySession">সেশন অনুযায়ী</h3>
+          <div id="analyticsSession" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:12px" data-i18n="byStrategy">স্ট্র্যাটেজি অনুযায়ী</h3>
+          <div id="analyticsStrategy" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:12px" data-i18n="byEmotion">ইমোশন অনুযায়ী</h3>
+          <div id="analyticsEmotion" class="breakdown-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: BACKUP & SETTINGS -->
+      <section id="view-settings" class="view" aria-label="Backup and Settings">
+        <div class="hero-card">
+          <h2 class="section-title" data-i18n="backupHeroTitle">মোবাইল বদলালেও ডেটা নিরাপদ রাখুন</h2>
+          <p class="meta-line" data-i18n="backupHeroSub" style="line-height:1.5; margin-top:6px;">
+            আপনার সব ট্রেড অফলাইনে এই ফোনে সেভ আছে। ফ্রি Google Sheets সিঙ্ক অথবা JSON ব্যাকআপ চালু রাখলে মোবাইল হারালেও বা বদলালেও কোনো ডেটা ডিলিট হবে না।
+          </p>
+          <div class="meta-line">
+            <span data-i18n="lastBackup">সর্বশেষ ব্যাকআপ:</span>
+            <strong id="lastBackupLabel">—</strong>
+          </div>
+          <div class="meta-line" style="margin-bottom:0">
+            <span data-i18n="lastSync">সর্বশেষ সিঙ্ক:</span>
+            <strong id="lastSyncLabel">—</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="backupTitle">ব্যাকআপ ও ক্লাউড সিঙ্ক</h3>
+          <div class="action-list">
+            <button id="exportJsonBtn" class="action-tile" type="button">
+              <div class="action-icon win">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              </div>
+              <div>
+                <div class="action-title" data-i18n="exportJson">JSON ব্যাকআপ ডাউনলোড</div>
+                <div class="action-sub" data-i18n="exportJsonSub">সব ট্রেড, সেটিংস ও স্ক্রিনশট সহ পূর্ণ ব্যাকআপ</div>
+              </div>
+            </button>
+
+            <button id="importJsonBtn" class="action-tile" type="button">
+              <div class="action-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              </div>
+              <div>
+                <div class="action-title" data-i18n="importJson">ব্যাকআপ রিস্টোর (Import)</div>
+                <div class="action-sub" data-i18n="importJsonSub">নতুন ফোনে পুরোনো JSON ফাইল থেকে ডেটা ফিরিয়ে আনুন</div>
+              </div>
+            </button>
+            <input type="file" id="importFileInput" accept="application/json,.json" class="hidden">
+
+            <button id="exportCsvBtn" class="action-tile" type="button">
+              <div class="action-icon warn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+              </div>
+              <div>
+                <div class="action-title" data-i18n="exportCsv">CSV এক্সপোর্ট (Excel)</div>
+                <div class="action-sub" data-i18n="exportCsvSub">স্প্রেডশিট বা Excel-এ হিসাব দেখার জন্য</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Free Google Sheets Cloud Sync -->
+        <div class="card">
+          <h3 class="section-title" data-i18n="cloudSyncTitle">ফ্রি Google Sheets ক্লাউড সিঙ্ক</h3>
+          <p class="meta-line" data-i18n="cloudSyncSub" style="line-height:1.45; margin-bottom:10px;">
+            একবার সেটআপ করলে ইন্টারনেট থাকলেই সব ট্রেড আপনার নিজের Google Sheet-এ ফ্রি ব্যাকআপ হবে।
+          </p>
+          <div class="form-group">
+            <label for="syncUrlInput" data-i18n="appsScriptUrlLabel">Apps Script Web App URL</label>
+            <input type="url" id="syncUrlInput" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="autoSyncCheckbox">
+            <span data-i18n="autoSyncLabel">ট্রেড সেভ করলেই অটো-সিঙ্ক</span>
+          </label>
+          <div class="gap-8">
+            <button id="saveSyncBtn" class="btn btn-primary btn-sm" type="button" data-i18n="saveSyncSettings">সিঙ্ক সেটিংস সেভ</button>
+            <button id="syncPushBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPush">ক্লাউডে আপলোড</button>
+            <button id="syncPullBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="syncPull">ক্লাউড থেকে আনুন</button>
+          </div>
+
+          <details class="setup-details">
+            <summary data-i18n="howToSetup">৩ ধাপে ফ্রি সেটআপ গাইড</summary>
+            <ol class="setup-steps">
+              <li>একটি নতুন Google Sheet খুলুন (<strong>sheets.new</strong>) → মেনু থেকে <strong>Extensions → Apps Script</strong> ক্লিক করুন।</li>
+              <li>আগের কোড মুছে নিচের স্ক্রিপ্টটি পেস্ট করে সেভ করুন।</li>
+              <li><strong>Deploy → New deployment → Web app</strong> নির্বাচন করে <em>Who has access: Anyone</em> দিয়ে Deploy করুন এবং পাওয়া URL টি উপরে পেস্ট করুন।</li>
+            </ol>
+            <pre id="appsScriptPreview" class="code-preview"></pre>
+            <button id="copyScriptBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="copyScript">স্ক্রিপ্ট কপি করুন</button>
+          </details>
+        </div>
+
+        <!-- Account Settings -->
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="accountSettings">অ্যাকাউন্ট সেটিংস</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="startingBalanceInput" data-i18n="startingBalance">শুরু ব্যালেন্স</label>
+              <input type="number" id="startingBalanceInput" class="form-control tabular" step="any">
+            </div>
+            <div class="form-group">
+              <label for="currencySelect" data-i18n="currency">কারেন্সি চিহ্ন</label>
+              <select id="currencySelect" class="form-control">
+                <option value="$">USD ($)</option>
+                <option value="€">EUR (€)</option>
+                <option value="£">GBP (£)</option>
+                <option value="৳">BDT (৳)</option>
+              </select>
+            </div>
+          </div>
+          <button id="saveAccountBtn" class="btn btn-primary btn-block" type="button" data-i18n="saveSettings">সেটিংস সেভ করুন</button>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="dangerZone">ডেঞ্জার জোন</h3>
+          <div class="gap-8">
+            <button id="loadSampleBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="loadSample">ডেমো ট্রেড লোড করুন</button>
+            <button id="clearAllBtn" class="btn btn-danger btn-sm" type="button" data-i18n="clearAll">সব ডেটা মুছে ফেলুন</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="dashboard" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span data-i18n="navDashboard">ওভারভিউ</span>
+      </button>
+      <button class="nav-item" data-view="journal" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+        <span data-i18n="navJournal">জার্নাল</span>
+      </button>
+      <div class="nav-fab-wrap">
+        <button id="fabAddBtn" class="nav-fab" type="button" aria-label="Add trade">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+      </div>
+      <button class="nav-item" data-view="analytics" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        <span data-i18n="navAnalytics">বিশ্লেষণ</span>
+      </button>
+      <button class="nav-item" data-view="settings" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
+        <span data-i18n="navSettings">ব্যাকআপ</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add / Edit Trade Sheet Modal -->
+  <dialog id="tradeDialog" class="sheet">
+    <div class="sheet-header">
+      <h2 id="tradeDialogTitle" class="sheet-title" data-i18n="newTrade">নতুন ট্রেড</h2>
+      <button id="closeTradeDialogBtn" class="icon-btn" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <form id="tradeForm" novalidate>
+        <input type="hidden" id="tradeIdInput">
+
+        <div class="form-group">
+          <label for="pairInput" data-i18n="pair">কারেন্সি পেয়ার</label>
+          <input type="text" id="pairInput" class="form-control" placeholder="EURUSD" required style="text-transform:uppercase; font-weight:700">
+          <div class="pair-chips" id="pairChips">
+            <button type="button" class="pair-chip" data-pair="EURUSD">EURUSD</button>
+            <button type="button" class="pair-chip" data-pair="GBPUSD">GBPUSD</button>
+            <button type="button" class="pair-chip" data-pair="USDJPY">USDJPY</button>
+            <button type="button" class="pair-chip" data-pair="XAUUSD">XAUUSD</button>
+            <button type="button" class="pair-chip" data-pair="GBPJPY">GBPJPY</button>
+            <button type="button" class="pair-chip" data-pair="AUDUSD">AUDUSD</button>
+            <button type="button" class="pair-chip" data-pair="USDCAD">USDCAD</button>
+            <button type="button" class="pair-chip" data-pair="BTCUSD">BTCUSD</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="direction">দিক (Direction)</label>
+          <div class="seg-group" id="directionGroup">
+            <button type="button" class="seg-btn active-buy" data-val="BUY">BUY ▲</button>
+            <button type="button" class="seg-btn" data-val="SELL">SELL ▼</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="dateInput" data-i18n="date">তারিখ ও সময়</label>
+            <input type="datetime-local" id="dateInput" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="lotInput" data-i18n="lotSize">লট সাইজ</label>
+            <input type="number" id="lotInput" class="form-control tabular" step="0.01" min="0.01" placeholder="0.10">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="entryInput" data-i18n="entryPrice">এন্ট্রি প্রাইস</label>
+            <input type="number" id="entryInput" class="form-control tabular" step="any" placeholder="1.08500">
+          </div>
+          <div class="form-group">
+            <label for="exitInput" data-i18n="exitPrice">এক্সিট প্রাইস</label>
+            <input type="number" id="exitInput" class="form-control tabular" step="any" placeholder="1.09000">
+          </div>
+          <div class="form-group">
+            <label for="slInput" data-i18n="stopLoss">স্টপ লস (SL)</label>
+            <input type="number" id="slInput" class="form-control tabular" step="any" placeholder="1.08250">
+          </div>
+          <div class="form-group">
+            <label for="tpInput" data-i18n="takeProfit">টেক প্রফিট (TP)</label>
+            <input type="number" id="tpInput" class="form-control tabular" step="any" placeholder="1.09250">
+          </div>
+        </div>
+
+        <div id="autoCalcBar" class="calc-bar tabular hidden">
+          <span id="calcPipsText">Pips: —</span>
+          <span id="calcRRText">R:R: —</span>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="result">ফলাফল</label>
+          <div class="seg-group four" id="resultGroup">
+            <button type="button" class="seg-btn active-win" data-val="WIN" data-i18n="wins">লাভ</button>
+            <button type="button" class="seg-btn" data-val="LOSS" data-i18n="losses">ক্ষতি</button>
+            <button type="button" class="seg-btn" data-val="BE" data-i18n="be">BE</button>
+            <button type="button" class="seg-btn" data-val="OPEN" data-i18n="open">ওপেন</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="pnlInput" data-i18n="pnlAmount">লাভ / ক্ষতি</label>
+            <input type="number" id="pnlInput" class="form-control tabular" step="any" placeholder="50.00">
+          </div>
+          <div class="form-group">
+            <label for="pipsInput" data-i18n="pips">পিপস</label>
+            <input type="number" id="pipsInput" class="form-control tabular" step="any" placeholder="25.0">
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="sessionSelect" data-i18n="session">সেশন</label>
+            <select id="sessionSelect" class="form-control">
+              <option value="London">London</option>
+              <option value="New York">New York</option>
+              <option value="Overlap">London/NY Overlap</option>
+              <option value="Asian">Asian</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="strategyInput" data-i18n="strategy">স্ট্র্যাটেজি / সেটআপ</label>
+            <input type="text" id="strategyInput" class="form-control" list="strategyList" placeholder="Order Block">
+            <datalist id="strategyList">
+              <option value="Order Block"></option>
+              <option value="Breakout"></option>
+              <option value="Pullback"></option>
+              <option value="Liquidity Sweep"></option>
+              <option value="Support/Resistance"></option>
+              <option value="Trendline"></option>
+              <option value="News Trade"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="emotionSelect" data-i18n="emotion">মনস্তত্ত্ব (Emotion)</label>
+          <select id="emotionSelect" class="form-control">
+            <option value="Disciplined">Disciplined</option>
+            <option value="Confident">Confident</option>
+            <option value="Hesitant">Hesitant</option>
+            <option value="FOMO">FOMO</option>
+            <option value="Revenge">Revenge</option>
+            <option value="Greedy">Greedy</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="notesInput" data-i18n="notes">নোট / ভুল ও শিক্ষা</label>
+          <textarea id="notesInput" class="form-control" data-i18n-placeholder="notesPlaceholder" placeholder="কেন এই ট্রেড নিলেন? কী ভালো বা ভুল হলো?"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="screenshot">চার্ট স্ক্রিনশট (ঐচ্ছিক)</label>
+          <div class="gap-8">
+            <button type="button" id="addScreenshotBtn" class="btn btn-secondary btn-sm" data-i18n="addPhoto">ছবি যোগ করুন</button>
+            <button type="button" id="removeScreenshotBtn" class="btn btn-danger btn-sm hidden" data-i18n="removePhoto">ছবি সরান</button>
+          </div>
+          <input type="file" id="screenshotInput" accept="image/*" class="hidden">
+          <div id="screenshotPreviewWrap" class="screenshot-preview hidden">
+            <img id="screenshotPreviewImg" alt="Trade chart screenshot preview">
+          </div>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" id="deleteTradeBtn" class="btn btn-danger hidden" data-i18n="deleteTrade">ডিলিট</button>
+          <button type="submit" id="saveTradeBtn" class="btn btn-win" style="flex:1" data-i18n="saveTrade">ট্রেড সেভ করুন</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./db.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
