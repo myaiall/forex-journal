@@ -1813,18 +1813,36 @@ function doPost(e) {
   }
 
   async function init() {
-    state.settings = await FXDB.getSettings();
-    state.trades = await FXDB.getAllTrades();
-    state.funds = await FXDB.getFunds();
-    state.customCategories = await FXDB.getCustomCategories();
-    state.customSections = await FXDB.getCustomSections();
+    // Initialize safe defaults immediately so UI is never blocked or null
+    state.customCategories = JSON.parse(JSON.stringify(FXDB.DEFAULT_CATEGORIES));
+    state.customSections = JSON.parse(JSON.stringify(FXDB.DEFAULT_SECTIONS));
 
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // Bind ALL navigation and button listeners FIRST so taps always work immediately
+    try {
+      bindEvents();
+    } catch (err) {
+      console.error('bindEvents error:', err);
     }
 
-    bindEvents();
-    renderAll();
+    // Load persisted data safely (won't hang even if IndexedDB v1->v2 upgrade is blocked)
+    try { state.settings = await FXDB.getSettings(); } catch (_e) {}
+    try { state.trades = await FXDB.getAllTrades(); } catch (_e) {}
+    try { state.funds = typeof FXDB.getFunds === 'function' ? await FXDB.getFunds() : []; } catch (_e) {}
+    try { state.customCategories = typeof FXDB.getCustomCategories === 'function' ? await FXDB.getCustomCategories() : state.customCategories; } catch (_e) {}
+    try { state.customSections = typeof FXDB.getCustomSections === 'function' ? await FXDB.getCustomSections() : state.customSections; } catch (_e) {}
+
+    try {
+      renderAll();
+    } catch (err) {
+      console.error('renderAll error:', err);
+      showToast('Error: ' + (err && err.message ? err.message : 'UI render failed'));
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js?v=3')
+        .then((reg) => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
+        .catch(() => {});
+    }
 
     // Flush any pending offline sync on startup
     if (state.settings.syncUrl && state.settings.autoSync !== false && state.settings.syncPending && navigator.onLine) {
