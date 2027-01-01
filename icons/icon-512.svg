@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0d151d"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="#13202c" stroke="#10b981" stroke-opacity="0.22" stroke-width="6"/>
+  <!-- Subtle horizontal baseline -->
+  <line x1="88" y1="392" x2="424" y2="392" stroke="#253646" stroke-width="6" stroke-linecap="round"/>
+  <!-- Candlestick bars -->
+  <line x1="148" y1="150" x2="148" y2="372" stroke="#f43f5e" stroke-width="14" stroke-linecap="round"/>
+  <rect x="116" y="206" width="64" height="106" rx="12" fill="#f43f5e"/>
+  <line x1="256" y1="116" x2="256" y2="348" stroke="#10b981" stroke-width="14" stroke-linecap="round"/>
+  <rect x="224" y="168" width="64" height="128" rx="12" fill="#10b981"/>
+  <line x1="364" y1="88" x2="364" y2="296" stroke="#10b981" stroke-width="14" stroke-linecap="round"/>
+  <rect x="332" y="128" width="64" height="122" rx="12" fill="#10b981"/>
+  <!-- Trend line -->
+  <path d="M106 346 L210 288 L296 246 L406 150" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="406" cy="150" r="16" fill="#38bdf8"/>
+</svg>
