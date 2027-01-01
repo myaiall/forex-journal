@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fx-journal-v1';
+const CACHE_NAME = 'fx-journal-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -30,13 +30,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Don't cache external API calls (e.g., Google Apps Script sync)
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
+      const networkFetch = fetch(req)
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();
@@ -44,7 +42,8 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('./index.html'));
+        .catch(() => cached || caches.match('./index.html'));
+      return cached || networkFetch;
     })
   );
 });
