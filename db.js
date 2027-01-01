@@ -76,6 +76,20 @@
         resolve(null);
         return;
       }
+
+      let settled = false;
+      const done = (val) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+
+      const timer = setTimeout(() => {
+        useFallback = true;
+        done(null);
+      }, 2000);
+
       try {
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
@@ -91,14 +105,24 @@
             db.createObjectStore(STORE_MEDIA, { keyPath: 'id' });
           }
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onblocked = () => {
+          useFallback = true;
+          done(null);
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          db.onversionchange = () => {
+            try { db.close(); } catch (_e) {}
+          };
+          done(db);
+        };
         req.onerror = () => {
           useFallback = true;
-          resolve(null);
+          done(null);
         };
       } catch (_err) {
         useFallback = true;
-        resolve(null);
+        done(null);
       }
     });
 
