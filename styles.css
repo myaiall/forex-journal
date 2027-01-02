@@ -1520,3 +1520,340 @@ dialog.lightbox img {
   border-color: var(--loss);
   color: var(--loss);
 }
+
+/* === v4 Pro Styles: Session Clock, Multi-Account, Prop Progress, Calendar, Lot Calc, Import, PIN Lock, Print === */
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.account-select {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.session-strip {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.session-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.session-pills {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.session-pill {
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  border-radius: 9px;
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--text-soft);
+}
+
+.session-pill strong {
+  display: block;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.session-pill.open {
+  background: var(--win-bg);
+  border-color: color-mix(in srgb, var(--win) 42%, transparent);
+  color: var(--win);
+}
+
+.session-pill.open strong {
+  color: var(--win);
+}
+
+.quick-tools-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+/* Prop Firm / Risk Progress */
+.prop-bar-item {
+  margin-bottom: 10px;
+}
+.prop-bar-item:last-child { margin-bottom: 0; }
+.prop-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  margin-bottom: 4px;
+}
+.prop-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.prop-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+/* Danger alert banner */
+.banner.danger {
+  background: var(--loss-bg);
+  border-color: color-mix(in srgb, var(--loss) 42%, transparent);
+  color: var(--loss);
+}
+
+/* Advanced filters in Journal */
+.adv-filters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.adv-filters .form-control {
+  padding: 7px 9px;
+  font-size: 0.78rem;
+}
+
+/* Monthly P&L Calendar */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cal-month-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  padding-bottom: 4px;
+}
+
+.cal-cell {
+  min-height: 48px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  padding: 4px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  cursor: default;
+  text-align: center;
+}
+
+.cal-cell.empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.cal-cell.win {
+  background: var(--win-bg);
+  border-color: color-mix(in srgb, var(--win) 40%, transparent);
+  color: var(--win);
+  cursor: pointer;
+}
+
+.cal-cell.loss {
+  background: var(--loss-bg);
+  border-color: color-mix(in srgb, var(--loss) 40%, transparent);
+  color: var(--loss);
+  cursor: pointer;
+}
+
+.cal-cell.be {
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  color: var(--warn);
+  cursor: pointer;
+}
+
+.cal-day-num {
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--text);
+}
+
+.cal-pnl {
+  font-size: 0.62rem;
+  font-weight: 700;
+  margin-top: 2px;
+  line-height: 1;
+}
+
+/* Lot Calculator Result Card */
+.calc-result-box {
+  background: var(--win-bg);
+  border: 1px solid color-mix(in srgb, var(--win) 38%, transparent);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  margin: 12px 0;
+}
+
+.calc-lot-big {
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--win);
+  line-height: 1.1;
+}
+
+.calc-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.78rem;
+}
+
+/* Scan / Import preview */
+.scan-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  font-size: 0.78rem;
+}
+
+.scan-preview-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--win);
+  flex-shrink: 0;
+}
+
+.scan-preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+/* PIN Lock Fullscreen Overlay */
+.pin-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.pin-dots {
+  display: flex;
+  gap: 14px;
+  margin: 18px 0 22px;
+}
+
+.pin-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.pin-dot.filled {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 68px);
+  gap: 12px;
+}
+
+.pin-key {
+  width: 68px;
+  height: 58px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1.35rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pin-key:active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.pin-error {
+  color: var(--loss);
+  font-size: 0.82rem;
+  font-weight: 600;
+  min-height: 20px;
+  margin-bottom: 8px;
+}
+
+/* Print / PDF Report styles */
+@media print {
+  .app-header, .bottom-nav, .banner, .quick-tools-row, .account-bar button, .btn, dialog, .toast, .pin-overlay {
+    display: none !important;
+  }
+  .app-shell {
+    max-width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+  body, .card, .hero-card, .stat-tile {
+    background: #fff !important;
+    color: #000 !important;
+    border-color: #ccc !important;
+  }
+  .view {
+    display: block !important;
+    page-break-inside: avoid;
+  }
+}
