@@ -343,3 +343,126 @@
 
   global.FXI18N = I18N;
 })(window);
+
+  // v4 Pro dictionary extension (merged cleanly into window.FXI18N)
+  Object.assign(window.FXI18N.bn, {
+    scanImport: 'স্ক্রিনশট / CSV ইমপোর্ট',
+    scanImportSub: 'সারাদিনের ট্রেডিং হিস্ট্রির ছবি বা MT4/MT5 CSV থেকে অটোমেটিক জার্নালে বসান।',
+    scanAiBtn: 'AI স্ক্যান (Gemini)',
+    scanOcrBtn: 'অফলাইন OCR স্ক্যান',
+    importCsvBtn: 'MT4/MT5 CSV ইমপোর্ট',
+    geminiKeyLabel: 'ফ্রি Gemini API Key (ঐচ্ছিক, সবচেয়ে নির্ভুল)',
+    geminiKeyHint: 'Google AI Studio (aistudio.google.com) থেকে ফ্রি API Key নিয়ে এখানে বসান। এটি শুধু আপনার ফোনেই সেভ থাকবে।',
+    scanningText: 'স্ক্রিনশট পড়া হচ্ছে...',
+    importSelected: 'নির্বাচিত ট্রেড ইমপোর্ট করুন',
+    noTradesFoundScan: 'ছবি থেকে কোনো ট্রেড পাওয়া যায়নি। পরিষ্কার স্ক্রিনশট দিন অথবা Gemini API Key ব্যবহার করুন।',
+
+    lotCalcTitle: 'অটো Lot Size ক্যালকুলেটর',
+    lotCalcBtn: 'Lot ক্যালকুলেটর',
+    riskPercent: 'রিস্ক (%)',
+    slPips: 'SL (পীপস)',
+    recommendedLot: 'সঠিক Lot Size',
+    riskAmount: 'রিস্ক অ্যামাউন্ট',
+    pipValueLabel: 'পিপ ভ্যালু',
+    useInTrade: 'ট্রেডে বসান',
+
+    sessionClockTitle: 'লাইভ মার্কেট সেশন (বাংলাদেশ সময়)',
+    sessionOpen: 'চালু',
+    sessionClosed: 'বন্ধ',
+
+    accountsTitle: 'মাল্টি-অ্যাকাউন্ট ম্যানেজার',
+    addAccount: '+ নতুন অ্যাকাউন্ট',
+    accountName: 'অ্যাকাউন্টের নাম',
+    accountType: 'ধরন',
+    dailyMaxLoss: 'দৈনিক সর্বোচ্চ লস সীমা',
+    maxTradesDay: 'দিনে সর্বোচ্চ ট্রেড',
+    profitTargetPct: 'প্রফিট টার্গেট (%)',
+    maxDailyDDPct: 'Max Daily DD (%)',
+    maxOverallDDPct: 'Max Overall DD (%)',
+    dailyLossWarning: 'সতর্কতা: আজকের দৈনিক লস সীমা স্পর্শ/পার হয়েছে! ওভারট্রেডিং এড়িয়ে চলুন।',
+    maxTradesWarning: 'সতর্কতা: আজকের সর্বোচ্চ ট্রেড সীমা পূর্ণ হয়েছে!',
+    propProgress: 'Prop Firm প্রগ্রেস',
+
+    calendarTitle: 'মাসিক P&L ক্যালেন্ডার',
+    winStreak: 'সেরা উইন স্ট্রিক',
+    lossStreak: 'লস স্ট্রিক',
+    bestTrade: 'সেরা ট্রেড',
+    worstTrade: 'সবচেয়ে খারাপ ট্রেড',
+    printReport: 'PDF / প্রিন্ট রিপোর্ট',
+
+    privacyTitle: 'প্রাইভেসি ও PIN লক',
+    hideBalanceLabel: 'ব্যালেন্স ও লাভ লুকিয়ে রাখো (Eye Icon)',
+    pinLockLabel: '৪ ডিজিটের অ্যাপ লক (PIN)',
+    setPinPlaceholder: '৪ ডিজিট PIN দিন',
+    enablePin: 'PIN চালু করুন',
+    disablePin: 'PIN বন্ধ করুন',
+    enterPinTitle: 'FX Journal লক করা',
+    enterPinSub: 'অ্যাপ খুলতে আপনার ৪ ডিজিটের PIN দিন',
+    wrongPin: 'ভুল PIN! আবার চেষ্টা করুন।',
+
+    filterPair: 'সব পেয়ার',
+    filterSession: 'সব সেশন',
+    filterTag: 'সব ট্যাগ',
+    filterMonth: 'মাস'
+  });
+
+  Object.assign(window.FXI18N.en, {
+    scanImport: 'Screenshot / CSV Import',
+    scanImportSub: 'Auto-import trades from a daily trading history screenshot or MT4/MT5 CSV file.',
+    scanAiBtn: 'AI Scan (Gemini)',
+    scanOcrBtn: 'Offline OCR Scan',
+    importCsvBtn: 'MT4/MT5 CSV Import',
+    geminiKeyLabel: 'Free Gemini API Key (optional, most accurate)',
+    geminiKeyHint: 'Get a free key from Google AI Studio (aistudio.google.com). Stored only on your device.',
+    scanningText: 'Scanning screenshot...',
+    importSelected: 'Import Selected Trades',
+    noTradesFoundScan: 'No trades detected. Try a clearer screenshot or add a free Gemini API key.',
+
+    lotCalcTitle: 'Auto Lot Size Calculator',
+    lotCalcBtn: 'Lot Calc',
+    riskPercent: 'Risk (%)',
+    slPips: 'SL (Pips)',
+    recommendedLot: 'Recommended Lot',
+    riskAmount: 'Risk Amount',
+    pipValueLabel: 'Pip Value',
+    useInTrade: 'Use in Trade',
+
+    sessionClockTitle: 'Live Forex Sessions (BST)',
+    sessionOpen: 'OPEN',
+    sessionClosed: 'CLOSED',
+
+    accountsTitle: 'Multi-Account Manager',
+    addAccount: '+ New Account',
+    accountName: 'Account Name',
+    accountType: 'Type',
+    dailyMaxLoss: 'Daily Max Loss Limit',
+    maxTradesDay: 'Max Trades / Day',
+    profitTargetPct: 'Profit Target (%)',
+    maxDailyDDPct: 'Max Daily DD (%)',
+    maxOverallDDPct: 'Max Overall DD (%)',
+    dailyLossWarning: 'Warning: Daily max loss limit reached! Step back to avoid revenge trading.',
+    maxTradesWarning: 'Warning: Max trades per day limit reached!',
+    propProgress: 'Prop Firm Progress',
+
+    calendarTitle: 'Monthly P&L Calendar',
+    winStreak: 'Best Win Streak',
+    lossStreak: 'Loss Streak',
+    bestTrade: 'Best Trade',
+    worstTrade: 'Worst Trade',
+    printReport: 'PDF / Print Report',
+
+    privacyTitle: 'Privacy & PIN Lock',
+    hideBalanceLabel: 'Hide balances & P&L (Eye Icon)',
+    pinLockLabel: '4-Digit App PIN Lock',
+    setPinPlaceholder: 'Enter 4-digit PIN',
+    enablePin: 'Enable PIN',
+    disablePin: 'Disable PIN',
+    enterPinTitle: 'FX Journal Locked',
+    enterPinSub: 'Enter your 4-digit PIN to unlock',
+    wrongPin: 'Wrong PIN! Try again.',
+
+    filterPair: 'All Pairs',
+    filterSession: 'All Sessions',
+    filterTag: 'All Tags',
+    filterMonth: 'Month'
+  });
