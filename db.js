@@ -18,10 +18,30 @@
   const LS_FUNDS_KEY = 'fx_journal_funds_v2';
   const LS_SECTIONS_KEY = 'fx_journal_sections_v2';
   const LS_CATEGORIES_KEY = 'fx_journal_categories_v2';
+  const LS_ACCOUNTS_KEY = 'fx_journal_accounts_v4';
+
+  const DEFAULT_ACCOUNTS = [
+    {
+      id: 'acc_default',
+      name: 'Main Account',
+      type: 'Real', // Real | Demo | Prop Firm
+      startingBalance: 1000,
+      currency: '$',
+      dailyMaxLoss: 0,
+      maxTradesPerDay: 0,
+      profitTargetPct: 0,
+      maxDailyDDPct: 0,
+      maxOverallDDPct: 0
+    }
+  ];
 
   const DEFAULT_SETTINGS = {
     startingBalance: 1000,
     currency: '$',
+    activeAccountId: 'acc_default',
+    hideBalances: false,
+    pinHash: '',
+    geminiApiKey: '',
     lang: 'bn',
     theme: 'dark',
     syncUrl: '',
@@ -405,10 +425,24 @@
     });
   }
 
+  // Multi-Accounts (Real / Demo / Prop Firm)
+  async function getAccounts() {
+    const raw = await metaGet('accounts', LS_ACCOUNTS_KEY, null);
+    if (!Array.isArray(raw) || raw.length === 0) {
+      return JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    }
+    return raw;
+  }
+
+  async function saveAccounts(accounts) {
+    return metaSet('accounts', LS_ACCOUNTS_KEY, Array.isArray(accounts) && accounts.length ? accounts : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)));
+  }
+
   global.FXDB = {
     DEFAULT_SETTINGS,
     DEFAULT_CATEGORIES,
     DEFAULT_SECTIONS,
+    DEFAULT_ACCOUNTS,
     getAllTrades,
     saveTrade,
     saveTradesBulk,
@@ -417,6 +451,8 @@
     saveSettings,
     getFunds,
     saveFunds,
+    getAccounts,
+    saveAccounts,
     getCustomCategories,
     saveCustomCategories,
     getCustomSections,
