@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg">
   <link rel="apple-touch-icon" href="./icons/icon-192.svg">
-  <link rel="stylesheet" href="./styles.css?v=3">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body>
   <!-- Custom Wallpaper Background Layers -->
@@ -32,6 +32,12 @@
         </div>
       </div>
       <div class="header-actions">
+        <button id="privacyToggleBtn" class="icon-btn" type="button" aria-label="Hide or show balances">
+          <svg id="privacyIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
         <button id="langToggleBtn" class="chip-btn" type="button" aria-label="Toggle language">EN</button>
         <button id="themeToggleBtn" class="icon-btn" type="button" aria-label="Toggle theme">
           <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -61,6 +67,42 @@
         <div id="backupReminderBanner" class="banner warn hidden">
           <div class="banner-text" data-i18n="backupReminder">আপনার ডেটা নিরাপদ রাখতে একটি ব্যাকআপ সেভ করে রাখুন।</div>
           <button id="quickBackupBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="backupNow">ব্যাকআপ নিন</button>
+        </div>
+
+        <div id="dailyWarningBanner" class="banner danger hidden">
+          <div id="dailyWarningText" class="banner-text"></div>
+        </div>
+
+        <!-- Multi-Account Switcher -->
+        <div class="account-bar">
+          <select id="accountSelect" class="account-select" aria-label="Active account"></select>
+          <button id="openAccountMgrBtn" class="chip-btn" type="button">+ Account</button>
+        </div>
+
+        <!-- Live BST Forex Session Clock -->
+        <div id="sessionStrip" class="session-strip">
+          <div class="session-strip-head">
+            <span data-i18n="sessionClockTitle">লাইভ মার্কেট সেশন (বাংলাদেশ সময়)</span>
+            <strong id="bstClockText" class="tabular">--:-- BST</strong>
+          </div>
+          <div id="sessionPills" class="session-pills"></div>
+        </div>
+
+        <!-- Quick Pro Tools -->
+        <div class="quick-tools-row">
+          <button id="openLotCalcBtn" class="btn btn-secondary btn-sm" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="8" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="10" y2="14"></line><line x1="14" y1="14" x2="16" y2="14"></line><line x1="8" y1="18" x2="10" y2="18"></line><line x1="14" y1="18" x2="16" y2="18"></line></svg>
+            <span data-i18n="lotCalcBtn">Lot ক্যালকুলেটর</span>
+          </button>
+          <button id="openScanImportBtn" class="btn btn-primary btn-sm" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span data-i18n="scanImport">স্ক্রিনশট / CSV ইমপোর্ট</span>
+          </button>
+        </div>
+
+        <div id="propProgressCard" class="card hidden">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="propProgress">Prop Firm প্রগ্রেস</h3>
+          <div id="propProgressBars"></div>
         </div>
 
         <div class="hero-card">
@@ -143,6 +185,13 @@
           <button class="filter-pill" data-filter="OPEN" type="button" data-i18n="open">ওপেন</button>
         </div>
 
+        <div class="adv-filters">
+          <select id="filterPairSelect" class="form-control" aria-label="Filter by pair"></select>
+          <select id="filterSessionSelect" class="form-control" aria-label="Filter by session"></select>
+          <select id="filterTagSelect" class="form-control" aria-label="Filter by tag"></select>
+          <input type="month" id="filterMonthInput" class="form-control" aria-label="Filter by month">
+        </div>
+
         <div id="journalTradesList" class="trade-list"></div>
       </section>
 
@@ -150,6 +199,36 @@
       <section id="view-analytics" class="view" aria-label="Analytics">
         <div class="section-head">
           <h2 class="section-title" data-i18n="analyticsTitle">পারফরম্যান্স বিশ্লেষণ</h2>
+          <button id="printReportBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="printReport">PDF / প্রিন্ট রিপোর্ট</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="winStreak">সেরা উইন স্ট্রিক</div>
+            <div id="statWinStreak" class="stat-val tabular pos">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="lossStreak">লস স্ট্রিক</div>
+            <div id="statLossStreak" class="stat-val tabular neg">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="bestTrade">সেরা ট্রেড</div>
+            <div id="statBestTrade" class="stat-val tabular pos">$0.00</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label" data-i18n="worstTrade">সবচেয়ে খারাপ ট্রেড</div>
+            <div id="statWorstTrade" class="stat-val tabular neg">$0.00</div>
+          </div>
+        </div>
+
+        <!-- Monthly P&L Calendar -->
+        <div class="card">
+          <div class="cal-head">
+            <button id="calPrevBtn" class="icon-btn" type="button" aria-label="Previous month">‹</button>
+            <div id="calMonthLabel" class="cal-month-label" data-i18n="calendarTitle">মাসিক P&L ক্যালেন্ডার</div>
+            <button id="calNextBtn" class="icon-btn" type="button" aria-label="Next month">›</button>
+          </div>
+          <div id="pnlCalendarGrid" class="cal-grid"></div>
         </div>
 
         <div class="card">
@@ -348,6 +427,23 @@
             </div>
           </div>
           <button id="saveAccountBtn" class="btn btn-primary btn-block" type="button" data-i18n="saveSettings">সেটিংস সেভ করুন</button>
+        </div>
+
+        <!-- Privacy & 4-Digit PIN Lock -->
+        <div class="card">
+          <h3 class="section-title" style="margin-bottom:10px" data-i18n="privacyTitle">প্রাইভেসি ও PIN লক</h3>
+          <label class="checkbox-row">
+            <input type="checkbox" id="hideBalanceCheckbox">
+            <span data-i18n="hideBalanceLabel">ব্যালেন্স ও লাভ লুকিয়ে রাখো (Eye Icon)</span>
+          </label>
+          <div class="form-group">
+            <label for="pinSetupInput" data-i18n="pinLockLabel">৪ ডিজিটের অ্যাপ লক (PIN)</label>
+            <input type="password" id="pinSetupInput" class="form-control tabular" inputmode="numeric" maxlength="4" data-i18n-placeholder="setPinPlaceholder" placeholder="৪ ডিজিট PIN দিন">
+          </div>
+          <div class="gap-8">
+            <button id="enablePinBtn" class="btn btn-primary btn-sm" type="button" data-i18n="enablePin">PIN চালু করুন</button>
+            <button id="disablePinBtn" class="btn btn-danger btn-sm hidden" type="button" data-i18n="disablePin">PIN বন্ধ করুন</button>
+          </div>
         </div>
 
         <!-- Danger Zone -->
@@ -577,10 +673,159 @@
     <img id="lightboxImg" alt="Full size chart screenshot">
   </dialog>
 
+  <!-- Auto Lot Size Calculator Dialog -->
+  <dialog id="lotCalcDialog" class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" data-i18n="lotCalcTitle">অটো Lot Size ক্যালকুলেটর</h2>
+      <button id="closeLotCalcBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="calcBalanceInput" data-i18n="balance">বর্তমান ব্যালেন্স</label>
+          <input type="number" id="calcBalanceInput" class="form-control tabular" step="any" placeholder="1000">
+        </div>
+        <div class="form-group">
+          <label for="calcPairInput" data-i18n="pair">কারেন্সি পেয়ার</label>
+          <input type="text" id="calcPairInput" class="form-control" value="EURUSD" style="text-transform:uppercase">
+        </div>
+        <div class="form-group">
+          <label for="calcRiskInput" data-i18n="riskPercent">রিস্ক (%)</label>
+          <input type="number" id="calcRiskInput" class="form-control tabular" step="0.1" value="1">
+        </div>
+        <div class="form-group">
+          <label for="calcSlInput" data-i18n="slPips">SL (পীপস)</label>
+          <input type="number" id="calcSlInput" class="form-control tabular" step="0.5" value="20">
+        </div>
+      </div>
+      <div class="calc-result-box tabular">
+        <div class="stat-label" data-i18n="recommendedLot">সঠিক Lot Size</div>
+        <div id="calcLotResult" class="calc-lot-big">0.05</div>
+        <div class="calc-meta-grid">
+          <div><span data-i18n="riskAmount">রিস্ক অ্যামাউন্ট</span>: <strong id="calcRiskAmount">$10.00</strong></div>
+          <div><span data-i18n="pipValueLabel">পিপ ভ্যালু</span>: <strong id="calcPipValue">$0.50</strong></div>
+        </div>
+      </div>
+      <button id="useLotInTradeBtn" class="btn btn-win btn-block" type="button" data-i18n="useInTrade">ট্রেডে বসান</button>
+    </div>
+  </dialog>
+
+  <!-- Screenshot / CSV Auto-Import Dialog -->
+  <dialog id="scanImportDialog" class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" data-i18n="scanImport">স্ক্রিনশট / CSV ইমপোর্ট</h2>
+      <button id="closeScanImportBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <p class="meta-line" data-i18n="scanImportSub" style="margin-top:0">সারাদিনের ট্রেডিং হিস্ট্রির ছবি বা MT4/MT5 CSV থেকে অটোমেটিক জার্নালে বসান।</p>
+
+      <div class="form-group">
+        <label for="geminiKeyInput" data-i18n="geminiKeyLabel">ফ্রি Gemini API Key (ঐচ্ছিক, সবচেয়ে নির্ভুল)</label>
+        <input type="password" id="geminiKeyInput" class="form-control" placeholder="AIza...">
+        <div class="meta-line" data-i18n="geminiKeyHint" style="font-size:0.71rem; margin-top:4px">Google AI Studio (aistudio.google.com) থেকে ফ্রি API Key নিয়ে এখানে বসান। এটি শুধু আপনার ফোনেই সেভ থাকবে।</div>
+      </div>
+
+      <div class="gap-8 mt-8">
+        <button id="scanAiBtn" class="btn btn-primary btn-sm" type="button" data-i18n="scanAiBtn">AI স্ক্যান (Gemini)</button>
+        <button id="scanOcrBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="scanOcrBtn">অফলাইন OCR স্ক্যান</button>
+        <button id="importCsvFileBtn" class="btn btn-secondary btn-sm" type="button" data-i18n="importCsvBtn">MT4/MT5 CSV ইমপোর্ট</button>
+      </div>
+      <input type="file" id="scanImageInput" accept="image/*" class="hidden">
+      <input type="file" id="scanCsvInput" accept=".csv,text/csv,text/plain" class="hidden">
+
+      <div id="scanStatusMsg" class="meta-line mt-12 hidden" style="color:var(--accent); font-weight:600"></div>
+      <div id="scanPreviewList" class="media-list mt-12"></div>
+      <button id="confirmImportTradesBtn" class="btn btn-win btn-block mt-12 hidden" type="button" data-i18n="importSelected">নির্বাচিত ট্রেড ইমপোর্ট করুন</button>
+    </div>
+  </dialog>
+
+  <!-- Multi-Account Manager Dialog -->
+  <dialog id="accountDialog" class="sheet">
+    <div class="sheet-header">
+      <h2 class="sheet-title" data-i18n="accountsTitle">মাল্টি-অ্যাকাউন্ট ম্যানেজার</h2>
+      <button id="closeAccountDialogBtn" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="sheet-body">
+      <form id="accountForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="accNameInput" data-i18n="accountName">অ্যাকাউন্টের নাম</label>
+            <input type="text" id="accNameInput" class="form-control" required placeholder="FTMO 10k">
+          </div>
+          <div class="form-group">
+            <label for="accTypeSelect" data-i18n="accountType">ধরন</label>
+            <select id="accTypeSelect" class="form-control">
+              <option value="Real">Real</option>
+              <option value="Demo">Demo</option>
+              <option value="Prop Firm">Prop Firm</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="accBalanceInput" data-i18n="startingBalance">শুরু ব্যালেন্স</label>
+            <input type="number" id="accBalanceInput" class="form-control tabular" step="any" value="1000">
+          </div>
+          <div class="form-group">
+            <label for="accCurrencySelect" data-i18n="currency">কারেন্সি চিহ্ন</label>
+            <select id="accCurrencySelect" class="form-control">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+              <option value="৳">BDT (৳)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="accDailyLossInput" data-i18n="dailyMaxLoss">দৈনিক সর্বোচ্চ লস সীমা</label>
+            <input type="number" id="accDailyLossInput" class="form-control tabular" step="any" value="0" placeholder="50">
+          </div>
+          <div class="form-group">
+            <label for="accMaxTradesInput" data-i18n="maxTradesDay">দিনে সর্বোচ্চ ট্রেড</label>
+            <input type="number" id="accMaxTradesInput" class="form-control tabular" step="1" value="0" placeholder="3">
+          </div>
+          <div class="form-group">
+            <label for="accProfitTargetInput" data-i18n="profitTargetPct">প্রফিট টার্গেট (%)</label>
+            <input type="number" id="accProfitTargetInput" class="form-control tabular" step="0.5" value="0" placeholder="8">
+          </div>
+          <div class="form-group">
+            <label for="accMaxDDInput" data-i18n="maxOverallDDPct">Max Overall DD (%)</label>
+            <input type="number" id="accMaxDDInput" class="form-control tabular" step="0.5" value="0" placeholder="10">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-win btn-block" data-i18n="addAccount">+ নতুন অ্যাকাউন্ট</button>
+      </form>
+      <div id="accountsList" class="media-list mt-12"></div>
+    </div>
+  </dialog>
+
+  <!-- 4-Digit PIN Lock Fullscreen Overlay -->
+  <div id="pinLockOverlay" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-label="PIN Lock">
+    <img src="./icons/icon-192.svg" alt="FX Journal" width="52" height="52" style="border-radius:14px; margin-bottom:10px">
+    <h2 style="margin:0; font-size:1.2rem" data-i18n="enterPinTitle">FX Journal লক করা</h2>
+    <p class="meta-line" data-i18n="enterPinSub">অ্যাপ খুলতে আপনার ৪ ডিজিটের PIN দিন</p>
+    <div id="pinDots" class="pin-dots">
+      <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+    </div>
+    <div id="pinError" class="pin-error"></div>
+    <div class="pin-pad" id="pinPad">
+      <button type="button" class="pin-key" data-pin="1">1</button>
+      <button type="button" class="pin-key" data-pin="2">2</button>
+      <button type="button" class="pin-key" data-pin="3">3</button>
+      <button type="button" class="pin-key" data-pin="4">4</button>
+      <button type="button" class="pin-key" data-pin="5">5</button>
+      <button type="button" class="pin-key" data-pin="6">6</button>
+      <button type="button" class="pin-key" data-pin="7">7</button>
+      <button type="button" class="pin-key" data-pin="8">8</button>
+      <button type="button" class="pin-key" data-pin="9">9</button>
+      <button type="button" class="pin-key" data-pin="clear" style="font-size:0.9rem">CLR</button>
+      <button type="button" class="pin-key" data-pin="0">0</button>
+      <button type="button" class="pin-key" data-pin="back">⌫</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./db.js?v=3"></script>
-  <script src="./i18n.js?v=3"></script>
-  <script src="./app.js?v=3"></script>
+  <script src="./db.js?v=4"></script>
+  <script src="./i18n.js?v=4"></script>
+  <script src="./pro.js?v=4"></script>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>
