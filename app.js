@@ -171,8 +171,10 @@ function doPost(e) {
   }
 
   function formatMoney(val, showSign = false) {
+    if (state.settings.hideBalances) return '••••••';
     const num = Number(val) || 0;
-    const cur = state.settings.currency || '$';
+    const acc = getActiveAccount();
+    const cur = (acc && acc.currency) || state.settings.currency || '$';
     const abs = Math.abs(num).toLocaleString(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
@@ -180,6 +182,21 @@ function doPost(e) {
     if (num < 0) return `-${cur}${abs}`;
     if (showSign && num > 0) return `+${cur}${abs}`;
     return `${cur}${abs}`;
+  }
+
+  function getActiveAccount() {
+    const id = state.settings.activeAccountId || 'acc_default';
+    return state.accounts.find((a) => a.id === id) || state.accounts[0] || FXDB.DEFAULT_ACCOUNTS[0];
+  }
+
+  function getAccountTrades() {
+    const accId = (getActiveAccount() || {}).id || 'acc_default';
+    return state.trades.filter((tr) => (tr.accountId || 'acc_default') === accId);
+  }
+
+  function getAccountFunds() {
+    const accId = (getActiveAccount() || {}).id || 'acc_default';
+    return state.funds.filter((f) => (f.accountId || 'acc_default') === accId);
   }
 
   function formatDateShort(iso) {
@@ -350,7 +367,7 @@ function doPost(e) {
   }
 
   function getSortedTrades(asc = false) {
-    return [...state.trades].sort((a, b) => {
+    return [...getAccountTrades()].sort((a, b) => {
       const da = new Date(a.date || 0).getTime();
       const db = new Date(b.date || 0).getTime();
       return asc ? da - db : db - da;
@@ -360,7 +377,7 @@ function doPost(e) {
   function computeFundsTotals() {
     let totalDeposit = 0;
     let totalWithdrawal = 0;
-    state.funds.forEach((f) => {
+    getAccountFunds().forEach((f) => {
       const amt = Number(f.amount) || 0;
       if (f.type === 'withdrawal') totalWithdrawal += amt;
       else totalDeposit += amt;
@@ -380,8 +397,10 @@ function doPost(e) {
     let rrSum = 0;
     let rrCount = 0;
 
+    const acc = getActiveAccount();
     const { totalDeposit, totalWithdrawal } = computeFundsTotals();
-    const baseCapital = (Number(state.settings.startingBalance) || 0) + totalDeposit - totalWithdrawal;
+    const startBal = acc ? (Number(acc.startingBalance) || 0) : (Number(state.settings.startingBalance) || 0);
+    const baseCapital = startBal + totalDeposit - totalWithdrawal;
 
     let equity = baseCapital;
     let peak = baseCapital;
@@ -606,6 +625,10 @@ function doPost(e) {
     const q = state.searchQuery.trim().toLowerCase();
     const filtered = getSortedTrades(false).filter((tr) => {
       if (state.resultFilter !== 'ALL' && tr.result !== state.resultFilter) return false;
+      if (state.filterPair && tr.pair !== state.filterPair) return false;
+      if (state.filterSession && tr.session !== state.filterSession) return false;
+      if (state.filterTag && (tr.tag || '') !== state.filterTag) return false;
+      if (state.filterMonth && !String(tr.date || '').startsWith(state.filterMonth)) return false;
       if (!q) return true;
       const hay = `${tr.pair} ${tr.strategy} ${tr.session} ${tr.emotion} ${tr.tag || ''} ${tr.notes} ${tr.direction}`.toLowerCase();
       return hay.includes(q);
@@ -619,7 +642,7 @@ function doPost(e) {
 
   function renderBreakdown(containerId, field) {
     const el = $(containerId);
-    const closed = state.trades.filter((tr) => tr.result !== 'OPEN');
+    const closed = getAccountTrades().filter((tr) => tr.result !== 'OPEN');
     if (closed.length === 0) {
       el.innerHTML = `<div class="meta-line">${escapeHtml(t('noDataYet'))}</div>`;
       return;
@@ -769,6 +792,7 @@ function doPost(e) {
     renderAnalytics();
     renderSettings();
     updateSyncStatusBadge();
+    if (typeof renderProWidgets === 'function') renderProWidgets();
   }
 
   // ---- Media Rendering (Images, Voice Notes, Videos) ----
@@ -1305,6 +1329,7 @@ function doPost(e) {
       if (isNaN(amount) || amount <= 0) return;
       state.funds.push({
         id: uid('fd'),
+        accountId: (getActiveAccount() || {}).id || 'acc_default',
         type: state.formFundType,
         amount,
         date: $('fundDateInput').value || toLocalDateTimeInput(new Date()),
@@ -1490,6 +1515,7 @@ function doPost(e) {
         emotion: $('emotionSelect').value,
         tag: $('tagSelect').value,
         notes: $('notesInput').value.trim(),
+        accountId: (getActiveAccount() || {}).id || 'acc_default',
         screenshot: legacyShotItem ? legacyShotItem.legacyDataUrl : null,
         media: mediaRefs,
         updatedAt: new Date().toISOString()
@@ -1812,14 +1838,488 @@ function doPost(e) {
     });
   }
 
+  // =========================================================
+  // v4 PRO UI CONTROLLERS
+  // =========================================================
+  function renderSessionClock() {
+    if (!window.FXPRO) return;
+    const { timeStr, sessions } = FXPRO.getLiveSessionsBST();
+    const clk = $('bstClockText');
+    const pills = $('sessionPills');
+    if (clk) clk.textContent = timeStr;
+    if (pills) {
+      pills.innerHTML = sessions.map((s) => `
+        <div class="session-pill ${s.open ? 'open' : ''}">
+          <strong>${escapeHtml(s.name)}</strong>
+          <span>${s.open ? escapeHtml(t('sessionOpen')) : escapeHtml(s.hours)}</span>
+        </div>
+      `).join('');
+    }
+  }
+
+  function renderAccountSwitcher() {
+    const sel = $('accountSelect');
+    if (!sel) return;
+    const active = getActiveAccount();
+    sel.innerHTML = state.accounts.map((a) => `
+      <option value="${escapeHtml(a.id)}" ${a.id === active.id ? 'selected' : ''}>
+        ${escapeHtml(a.name)} (${escapeHtml(a.type)})
+      </option>
+    `).join('');
+  }
+
+  function renderAccountsList() {
+    const el = $('accountsList');
+    if (!el) return;
+    el.innerHTML = state.accounts.map((a) => `
+      <div class="fund-item">
+        <div class="fund-item-left">
+          <div class="fund-item-title">${escapeHtml(a.name)} · <span class="badge badge-tag">${escapeHtml(a.type)}</span></div>
+          <div class="fund-item-sub">${escapeHtml(a.currency || '$')}${Number(a.startingBalance || 0).toLocaleString()}${a.dailyMaxLoss > 0 ? ` · Daily Limit: ${a.dailyMaxLoss}` : ''}</div>
+        </div>
+        <div class="fund-item-right">
+          ${state.accounts.length > 1 ? `<button type="button" class="tiny-btn" data-del-acc="${escapeHtml(a.id)}">✕</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderPropProgressAndWarnings() {
+    const acc = getActiveAccount() || {};
+    const warnBanner = $('dailyWarningBanner');
+    const warnText = $('dailyWarningText');
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayTrades = getAccountTrades().filter((tr) => String(tr.date || '').slice(0, 10) === todayStr);
+    const todayPnl = todayTrades.filter((tr) => tr.result !== 'OPEN').reduce((sum, tr) => sum + (Number(tr.pnl) || 0), 0);
+
+    const warnings = [];
+    if (Number(acc.dailyMaxLoss) > 0 && todayPnl <= -Math.abs(Number(acc.dailyMaxLoss))) {
+      warnings.push(t('dailyLossWarning'));
+    }
+    if (Number(acc.maxTradesPerDay) > 0 && todayTrades.length >= Number(acc.maxTradesPerDay)) {
+      warnings.push(t('maxTradesWarning'));
+    }
+    if (warnBanner && warnText) {
+      if (warnings.length) {
+        warnText.textContent = warnings.join(' ');
+        warnBanner.classList.remove('hidden');
+      } else {
+        warnBanner.classList.add('hidden');
+      }
+    }
+
+    const card = $('propProgressCard');
+    const barsEl = $('propProgressBars');
+    if (!card || !barsEl) return;
+    const targetPct = Number(acc.profitTargetPct) || 0;
+    const maxDDPct = Number(acc.maxOverallDDPct) || 0;
+    if (acc.type !== 'Prop Firm' && targetPct <= 0 && maxDDPct <= 0) {
+      card.classList.add('hidden');
+      return;
+    }
+
+    const stats = computeStats();
+    const startBal = Number(acc.startingBalance) || 1;
+    const profitPct = ((stats.netPnl / startBal) * 100);
+    const html = [];
+
+    if (targetPct > 0) {
+      const pct = Math.max(0, Math.min(100, (profitPct / targetPct) * 100));
+      html.push(`
+        <div class="prop-bar-item">
+          <div class="prop-bar-head"><span>${escapeHtml(t('profitTargetPct'))}</span><strong class="tabular">${profitPct.toFixed(2)}% / ${targetPct}%</strong></div>
+          <div class="prop-track"><div class="prop-fill" style="width:${pct}%; background:var(--win)"></div></div>
+        </div>
+      `);
+    }
+    if (maxDDPct > 0) {
+      const pct = Math.max(0, Math.min(100, (stats.maxDDPct / maxDDPct) * 100));
+      html.push(`
+        <div class="prop-bar-item">
+          <div class="prop-bar-head"><span>${escapeHtml(t('maxOverallDDPct'))}</span><strong class="tabular">${stats.maxDDPct.toFixed(2)}% / ${maxDDPct}%</strong></div>
+          <div class="prop-track"><div class="prop-fill" style="width:${pct}%; background:${stats.maxDDPct >= maxDDPct * 0.8 ? 'var(--loss)' : 'var(--warn)'}"></div></div>
+        </div>
+      `);
+    }
+    barsEl.innerHTML = html.join('');
+    card.classList.toggle('hidden', html.length === 0);
+  }
+
+  function populateAdvFilters() {
+    const cats = state.customCategories || FXDB.DEFAULT_CATEGORIES;
+    const pairSel = $('filterPairSelect');
+    const sesSel = $('filterSessionSelect');
+    const tagSel = $('filterTagSelect');
+    if (pairSel) {
+      const allPairs = Array.from(new Set([...(cats.pairs || []), ...getAccountTrades().map((tr) => tr.pair)]));
+      pairSel.innerHTML = `<option value="">${escapeHtml(t('filterPair'))}</option>` + allPairs.map((p) => `<option value="${escapeHtml(p)}" ${state.filterPair === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+    }
+    if (sesSel) {
+      sesSel.innerHTML = `<option value="">${escapeHtml(t('filterSession'))}</option>` + (cats.sessions || []).map((s) => `<option value="${escapeHtml(s)}" ${state.filterSession === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('');
+    }
+    if (tagSel) {
+      tagSel.innerHTML = `<option value="">${escapeHtml(t('filterTag'))}</option>` + (cats.tags || []).map((tg) => `<option value="${escapeHtml(tg)}" ${state.filterTag === tg ? 'selected' : ''}>${escapeHtml(tg)}</option>`).join('');
+    }
+  }
+
+  function renderCalendarAndStreaks() {
+    if (!window.FXPRO) return;
+    const accTrades = getAccountTrades();
+    const { bestWinStreak, bestLossStreak, bestTrade, worstTrade } = FXPRO.computeStreaksAndExtremes(accTrades);
+    if ($('statWinStreak')) $('statWinStreak').textContent = String(bestWinStreak);
+    if ($('statLossStreak')) $('statLossStreak').textContent = String(bestLossStreak);
+    if ($('statBestTrade')) $('statBestTrade').textContent = bestTrade ? formatMoney(bestTrade.pnl, true) : formatMoney(0);
+    if ($('statWorstTrade')) $('statWorstTrade').textContent = worstTrade ? formatMoney(worstTrade.pnl, true) : formatMoney(0);
+
+    const grid = $('pnlCalendarGrid');
+    const label = $('calMonthLabel');
+    if (!grid || !label) return;
+    const dLabel = new Date(state.calYear, state.calMonth, 1).toLocaleDateString(
+      state.settings.lang === 'bn' ? 'bn-BD' : 'en-US',
+      { month: 'long', year: 'numeric' }
+    );
+    label.textContent = dLabel;
+
+    const dows = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const { firstWeekday, daysInMonth, byDay } = FXPRO.buildMonthCalendar(accTrades, state.calYear, state.calMonth);
+    const cells = dows.map((d) => `<div class="cal-dow">${d}</div>`);
+    for (let i = 0; i < firstWeekday; i++) cells.push(`<div class="cal-cell empty"></div>`);
+    for (let day = 1; day <= daysInMonth; day++) {
+      const info = byDay.get(day);
+      if (!info) {
+        cells.push(`<div class="cal-cell"><span class="cal-day-num">${day}</span></div>`);
+      } else {
+        const cls = info.pnl > 0 ? 'win' : info.pnl < 0 ? 'loss' : 'be';
+        const shortPnl = state.settings.hideBalances ? '••' : (info.pnl > 0 ? `+${Math.round(info.pnl)}` : `${Math.round(info.pnl)}`);
+        cells.push(`<div class="cal-cell ${cls}" data-cal-day="${day}"><span class="cal-day-num">${day}</span><span class="cal-pnl tabular">${escapeHtml(shortPnl)}</span></div>`);
+      }
+    }
+    grid.innerHTML = cells.join('');
+  }
+
+  function updateLotCalcUI() {
+    if (!window.FXPRO) return;
+    const res = FXPRO.calculateLotSize({
+      balance: $('calcBalanceInput').value,
+      riskPct: $('calcRiskInput').value,
+      slPips: $('calcSlInput').value,
+      pair: $('calcPairInput').value
+    });
+    $('calcLotResult').textContent = res.lot.toFixed(2);
+    $('calcRiskAmount').textContent = formatMoney(res.riskAmount);
+    $('calcPipValue').textContent = formatMoney(res.pipValue);
+  }
+
+  function renderScanPreview() {
+    const list = $('scanPreviewList');
+    const confirmBtn = $('confirmImportTradesBtn');
+    if (!state.scannedTrades.length) {
+      list.innerHTML = '';
+      confirmBtn.classList.add('hidden');
+      return;
+    }
+    list.innerHTML = state.scannedTrades.map((tr, i) => `
+      <label class="scan-preview-item">
+        <input type="checkbox" checked data-scan-idx="${i}">
+        <div class="scan-preview-info">
+          <strong>${escapeHtml(tr.pair)}</strong> <span class="badge ${tr.direction === 'SELL' ? 'badge-sell' : 'badge-buy'}">${escapeHtml(tr.direction)}</span>
+          <div class="meta-line" style="margin:2px 0 0">${escapeHtml(tr.lotSize ? `Lot ${tr.lotSize} · ` : '')}${escapeHtml(String(tr.date).slice(0, 10))}</div>
+        </div>
+        <strong class="tabular ${tr.pnl >= 0 ? 'text-pos' : 'text-neg'}">${escapeHtml(formatMoney(tr.pnl, true))}</strong>
+      </label>
+    `).join('');
+    confirmBtn.classList.remove('hidden');
+  }
+
+  function renderPrivacyUI() {
+    const hideCb = $('hideBalanceCheckbox');
+    if (hideCb) hideCb.checked = !!state.settings.hideBalances;
+    const disableBtn = $('disablePinBtn');
+    if (disableBtn) disableBtn.classList.toggle('hidden', !state.settings.pinHash);
+    const geminiInput = $('geminiKeyInput');
+    if (geminiInput) geminiInput.value = state.settings.geminiApiKey || '';
+  }
+
+  function renderProWidgets() {
+    renderAccountSwitcher();
+    renderAccountsList();
+    renderSessionClock();
+    renderPropProgressAndWarnings();
+    populateAdvFilters();
+    renderCalendarAndStreaks();
+    renderPrivacyUI();
+  }
+
+  function updatePinDotsUI() {
+    const dots = $('pinDots').querySelectorAll('.pin-dot');
+    dots.forEach((d, i) => d.classList.toggle('filled', i < state.pinBuffer.length));
+  }
+
+  function bindProEvents() {
+    // Privacy Eye Toggle
+    $('privacyToggleBtn').addEventListener('click', async () => {
+      state.settings.hideBalances = !state.settings.hideBalances;
+      await FXDB.saveSettings(state.settings);
+      renderAll();
+    });
+    $('hideBalanceCheckbox').addEventListener('change', async (e) => {
+      state.settings.hideBalances = e.target.checked;
+      await FXDB.saveSettings(state.settings);
+      renderAll();
+    });
+
+    // Multi-Account switcher & manager
+    $('accountSelect').addEventListener('change', async (e) => {
+      state.settings.activeAccountId = e.target.value;
+      await FXDB.saveSettings(state.settings);
+      renderAll();
+    });
+    $('openAccountMgrBtn').addEventListener('click', () => {
+      renderAccountsList();
+      $('accountDialog').showModal();
+    });
+    $('closeAccountDialogBtn').addEventListener('click', () => $('accountDialog').close());
+    $('accountForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('accNameInput').value.trim();
+      if (!name) return;
+      const newAcc = {
+        id: uid('acc'),
+        name,
+        type: $('accTypeSelect').value,
+        startingBalance: parseFloat($('accBalanceInput').value) || 0,
+        currency: $('accCurrencySelect').value,
+        dailyMaxLoss: parseFloat($('accDailyLossInput').value) || 0,
+        maxTradesPerDay: parseInt($('accMaxTradesInput').value, 10) || 0,
+        profitTargetPct: parseFloat($('accProfitTargetInput').value) || 0,
+        maxOverallDDPct: parseFloat($('accMaxDDInput').value) || 0
+      };
+      state.accounts.push(newAcc);
+      state.settings.activeAccountId = newAcc.id;
+      await FXDB.saveAccounts(state.accounts);
+      await FXDB.saveSettings(state.settings);
+      $('accNameInput').value = '';
+      renderAll();
+      showToast(t('toastSaved'));
+    });
+    $('accountsList').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-acc]');
+      if (!btn || state.accounts.length <= 1) return;
+      if (!confirm(t('confirmDelete'))) return;
+      const delId = btn.dataset.delAcc;
+      state.accounts = state.accounts.filter((a) => a.id !== delId);
+      if (state.settings.activeAccountId === delId) state.settings.activeAccountId = state.accounts[0].id;
+      await FXDB.saveAccounts(state.accounts);
+      await FXDB.saveSettings(state.settings);
+      renderAll();
+      showToast(t('toastDeleted'));
+    });
+
+    // Lot Size Calculator
+    $('openLotCalcBtn').addEventListener('click', () => {
+      const stats = computeStats();
+      $('calcBalanceInput').value = Math.max(0, stats.balance).toFixed(2);
+      updateLotCalcUI();
+      $('lotCalcDialog').showModal();
+    });
+    $('closeLotCalcBtn').addEventListener('click', () => $('lotCalcDialog').close());
+    ['calcBalanceInput', 'calcPairInput', 'calcRiskInput', 'calcSlInput'].forEach((id) => {
+      $(id).addEventListener('input', updateLotCalcUI);
+    });
+    $('useLotInTradeBtn').addEventListener('click', () => {
+      const lot = $('calcLotResult').textContent;
+      const pair = $('calcPairInput').value.trim().toUpperCase();
+      $('lotCalcDialog').close();
+      openTradeDialog(null);
+      $('lotInput').value = lot;
+      if (pair) $('pairInput').value = pair;
+    });
+
+    // Screenshot / CSV Auto-Import
+    let scanMode = 'ai';
+    $('openScanImportBtn').addEventListener('click', () => {
+      $('geminiKeyInput').value = state.settings.geminiApiKey || '';
+      $('scanStatusMsg').classList.add('hidden');
+      renderScanPreview();
+      $('scanImportDialog').showModal();
+    });
+    $('closeScanImportBtn').addEventListener('click', () => $('scanImportDialog').close());
+    $('geminiKeyInput').addEventListener('change', async (e) => {
+      state.settings.geminiApiKey = e.target.value.trim();
+      await FXDB.saveSettings(state.settings);
+    });
+    $('scanAiBtn').addEventListener('click', () => {
+      const key = $('geminiKeyInput').value.trim();
+      if (!key) {
+        showToast('Please enter a free Gemini API key first (or use Offline OCR).');
+        $('geminiKeyInput').focus();
+        return;
+      }
+      state.settings.geminiApiKey = key;
+      FXDB.saveSettings(state.settings);
+      scanMode = 'ai';
+      $('scanImageInput').click();
+    });
+    $('scanOcrBtn').addEventListener('click', () => {
+      scanMode = 'ocr';
+      $('scanImageInput').click();
+    });
+    $('importCsvFileBtn').addEventListener('click', () => $('scanCsvInput').click());
+
+    $('scanImageInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const status = $('scanStatusMsg');
+      status.textContent = t('scanningText');
+      status.classList.remove('hidden');
+      try {
+        state.scannedTrades = scanMode === 'ai'
+          ? await FXPRO.scanWithGeminiAI(file, state.settings.geminiApiKey)
+          : await FXPRO.scanWithOfflineOCR(file);
+        if (!state.scannedTrades.length) {
+          status.textContent = t('noTradesFoundScan');
+        } else {
+          status.textContent = `Found ${state.scannedTrades.length} trade(s). Review & tap Import.`;
+        }
+        renderScanPreview();
+      } catch (err) {
+        status.textContent = 'Scan error: ' + (err && err.message ? err.message : 'Failed');
+      }
+    });
+
+    $('scanCsvInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const text = await file.text();
+      state.scannedTrades = FXPRO.parseCSVTrades(text);
+      const status = $('scanStatusMsg');
+      status.textContent = state.scannedTrades.length
+        ? `Found ${state.scannedTrades.length} trade(s) in CSV.`
+        : t('noTradesFoundScan');
+      status.classList.remove('hidden');
+      renderScanPreview();
+    });
+
+    $('confirmImportTradesBtn').addEventListener('click', async () => {
+      const accId = (getActiveAccount() || {}).id || 'acc_default';
+      const checks = Array.from($('scanPreviewList').querySelectorAll('input[type="checkbox"]:checked'));
+      const toAdd = checks.map((cb) => {
+        const raw = state.scannedTrades[Number(cb.dataset.scanIdx)];
+        if (!raw) return null;
+        return {
+          id: uid('tr'),
+          accountId: accId,
+          pair: raw.pair,
+          direction: raw.direction,
+          lotSize: raw.lotSize,
+          entryPrice: raw.entryPrice,
+          stopLoss: '',
+          takeProfit: '',
+          exitPrice: raw.exitPrice,
+          result: raw.result,
+          pnl: raw.pnl,
+          pips: '',
+          rr: '',
+          session: 'London',
+          strategy: 'Imported',
+          emotion: 'Disciplined',
+          tag: '',
+          notes: raw.notes || '',
+          date: raw.date,
+          media: [],
+          updatedAt: new Date().toISOString()
+        };
+      }).filter(Boolean);
+
+      if (toAdd.length) {
+        await FXDB.saveTradesBulk(toAdd);
+        state.trades = await FXDB.getAllTrades();
+        state.scannedTrades = [];
+        $('scanImportDialog').close();
+        renderAll();
+        scheduleAutoSync();
+        showToast(`${t('toastImportDone')} ${toAdd.length}`);
+      }
+    });
+
+    // Advanced Journal Filters
+    $('filterPairSelect').addEventListener('change', (e) => { state.filterPair = e.target.value; renderJournal(); });
+    $('filterSessionSelect').addEventListener('change', (e) => { state.filterSession = e.target.value; renderJournal(); });
+    $('filterTagSelect').addEventListener('change', (e) => { state.filterTag = e.target.value; renderJournal(); });
+    $('filterMonthInput').addEventListener('change', (e) => { state.filterMonth = e.target.value; renderJournal(); });
+
+    // Monthly Calendar Navigation & Print Report
+    $('calPrevBtn').addEventListener('click', () => {
+      state.calMonth--;
+      if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+      renderCalendarAndStreaks();
+    });
+    $('calNextBtn').addEventListener('click', () => {
+      state.calMonth++;
+      if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+      renderCalendarAndStreaks();
+    });
+    $('printReportBtn').addEventListener('click', () => window.print());
+
+    // 4-Digit PIN Lock Setup & Unlock Pad
+    $('enablePinBtn').addEventListener('click', async () => {
+      const pin = $('pinSetupInput').value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        showToast('Enter exactly 4 digits');
+        return;
+      }
+      state.settings.pinHash = await FXPRO.hashPin(pin);
+      await FXDB.saveSettings(state.settings);
+      $('pinSetupInput').value = '';
+      renderPrivacyUI();
+      showToast('PIN Lock enabled');
+    });
+    $('disablePinBtn').addEventListener('click', async () => {
+      state.settings.pinHash = '';
+      await FXDB.saveSettings(state.settings);
+      renderPrivacyUI();
+      showToast('PIN Lock disabled');
+    });
+    $('pinPad').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-pin]');
+      if (!btn) return;
+      const key = btn.dataset.pin;
+      $('pinError').textContent = '';
+      if (key === 'clear') state.pinBuffer = '';
+      else if (key === 'back') state.pinBuffer = state.pinBuffer.slice(0, -1);
+      else if (state.pinBuffer.length < 4) state.pinBuffer += key;
+      updatePinDotsUI();
+
+      if (state.pinBuffer.length === 4) {
+        const entered = await FXPRO.hashPin(state.pinBuffer);
+        if (entered === state.settings.pinHash) {
+          $('pinLockOverlay').classList.add('hidden');
+          state.pinBuffer = '';
+          updatePinDotsUI();
+        } else {
+          $('pinError').textContent = t('wrongPin');
+          state.pinBuffer = '';
+          setTimeout(updatePinDotsUI, 250);
+        }
+      }
+    });
+
+    // Live BST session clock tick every 30s
+    setInterval(renderSessionClock, 30000);
+  }
+
   async function init() {
     // Initialize safe defaults immediately so UI is never blocked or null
+    state.accounts = JSON.parse(JSON.stringify(FXDB.DEFAULT_ACCOUNTS));
     state.customCategories = JSON.parse(JSON.stringify(FXDB.DEFAULT_CATEGORIES));
     state.customSections = JSON.parse(JSON.stringify(FXDB.DEFAULT_SECTIONS));
 
     // Bind ALL navigation and button listeners FIRST so taps always work immediately
     try {
       bindEvents();
+      bindProEvents();
     } catch (err) {
       console.error('bindEvents error:', err);
     }
@@ -1828,8 +2328,14 @@ function doPost(e) {
     try { state.settings = await FXDB.getSettings(); } catch (_e) {}
     try { state.trades = await FXDB.getAllTrades(); } catch (_e) {}
     try { state.funds = typeof FXDB.getFunds === 'function' ? await FXDB.getFunds() : []; } catch (_e) {}
+    try { state.accounts = typeof FXDB.getAccounts === 'function' ? await FXDB.getAccounts() : state.accounts; } catch (_e) {}
     try { state.customCategories = typeof FXDB.getCustomCategories === 'function' ? await FXDB.getCustomCategories() : state.customCategories; } catch (_e) {}
     try { state.customSections = typeof FXDB.getCustomSections === 'function' ? await FXDB.getCustomSections() : state.customSections; } catch (_e) {}
+
+    // Show PIN Lock screen if enabled
+    if (state.settings.pinHash) {
+      $('pinLockOverlay').classList.remove('hidden');
+    }
 
     try {
       renderAll();
@@ -1839,7 +2345,7 @@ function doPost(e) {
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=3')
+      navigator.serviceWorker.register('./sw.js?v=4')
         .then((reg) => { if (reg && typeof reg.update === 'function') reg.update().catch(() => {}); })
         .catch(() => {});
     }
