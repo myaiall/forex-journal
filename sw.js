@@ -1,11 +1,12 @@
-const CACHE_NAME = 'fx-journal-v3';
+const CACHE_NAME = 'fx-journal-v4';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3',
-  './db.js?v=3',
-  './i18n.js?v=3',
-  './app.js?v=3',
+  './styles.css?v=4',
+  './db.js?v=4',
+  './i18n.js?v=4',
+  './pro.js?v=4',
+  './app.js?v=4',
   './manifest.json',
   './icons/icon-192.svg',
   './icons/icon-512.svg'
@@ -28,8 +29,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for app shell so all JS/HTML/CSS stay matched on updates,
-// with instant offline cache fallback when disconnected.
+// Network-first so updates always load matched HTML/CSS/JS together, with full offline fallback.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
